@@ -10,3 +10,11 @@
 /pdf/Invoice-536641.pdf
 /pdf/Payment Receipt - Juba Digital Ink.pdf
 /pdf/company profile ecoplan.pdf
+/node_modules/
+/.next/
+/next-env.d.ts
+/out/
+/coverage/
+*.tsbuildinfo
+.env*
+!.env.example
