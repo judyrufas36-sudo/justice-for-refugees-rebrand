@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageIntro } from "@/components/page-intro";
 import { SiteShell } from "@/components/site-shell";
 import { getSiteContent } from "@/lib/database";
 
@@ -10,21 +11,24 @@ export default async function AruaPage() {
 
   return (
     <SiteShell content={content}>
-      <main className="section location-detail">
-        <div className="container article-body">
-          <p className="eyebrow">Arua</p>
-          <h1>Justice and opportunity in Arua.</h1>
-          <p>
-            J-RENO works with refugees, host communities, and local partners in
-            Arua to promote rights, access to justice, education, mental
-            wellbeing, and community integration.
-          </p>
-          <p>
-            Contact our team at{" "}
-            <a href={`mailto:${content.contact.email}`}>{content.contact.email}</a>{" "}
-            to learn more about our work and partnerships.
-          </p>
-        </div>
+      <main className="location-detail">
+        <PageIntro
+          eyebrow="Arua"
+          title="Justice and opportunity in Arua."
+          description="J-RENO works with refugees, host communities, and local partners in Arua to promote rights, access to justice, education, mental wellbeing, and community integration."
+          image={content.about.image}
+        />
+        <section className="section location-contact">
+          <div className="container">
+            <p className="eyebrow">Connect with our team</p>
+            <h2>Building progress together.</h2>
+            <p>
+              Contact us at{" "}
+              <a href={`mailto:${content.contact.email}`}>{content.contact.email}</a>{" "}
+              to learn more about our work and partnerships.
+            </p>
+          </div>
+        </section>
       </main>
     </SiteShell>
   );

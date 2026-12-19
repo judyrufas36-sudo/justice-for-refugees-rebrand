@@ -5,15 +5,43 @@ import {
   siteContentSchema,
   type SiteContent,
 } from "@/lib/content-schema";
+import { storySlug } from "@/lib/story-slug";
 
 type AdminMode = "loading" | "login" | "dashboard";
-type TabName = "Home" | "About" | "Programs" | "Stories" | "Gallery" | "Resources";
+type TabName =
+  | "Dashboard"
+  | "Home"
+  | "About"
+  | "Programs"
+  | "Stories"
+  | "Gallery"
+  | "Media"
+  | "Resources";
+type HomeSectionVisibilityKey =
+  | "showStats"
+  | "showAbout"
+  | "showPrograms"
+  | "showStories"
+  | "showResources"
+  | "showContact";
 
 type FieldSpec<T extends object> = {
   key: Extract<keyof T, string>;
   label: string;
   multiline?: boolean;
 };
+
+const homeSectionOptions: {
+  key: HomeSectionVisibilityKey;
+  label: string;
+}[] = [
+  { key: "showStats", label: "Impact figures" },
+  { key: "showAbout", label: "About J-RENO" },
+  { key: "showPrograms", label: "Programs" },
+  { key: "showStories", label: "Community stories" },
+  { key: "showResources", label: "Resources" },
+  { key: "showContact", label: "Contact callout" },
+];
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
@@ -100,6 +128,86 @@ export function AdminDashboard() {
   const [messageIsError, setMessageIsError] = useState(false);
   const [persistenceConfigured, setPersistenceConfigured] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState("");
+  const [galleryPage, setGalleryPage] = useState(1);
+  const [mediaPage, setMediaPage] = useState(1);
+  const [tableQuery, setTableQuery] = useState("");
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const pageSize = 12;
+
+  async function uploadFiles(
+    files: FileList | File[],
+    onUploaded?: (url: string, type: string) => void,
+  ) {
+    const selectedFiles = Array.from(files);
+    if (!selectedFiles.length) {
+      return;
+    }
+
+    setUploadBusy(true);
+    setUploadMessage("");
+    try {
+      const form = new FormData();
+      selectedFiles.forEach((file) => form.append("files", file));
+      const response = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: form,
+      });
+      const result = (await response.json()) as {
+        uploaded?: Array<{ url: string; name: string; type: string }>;
+        error?: string;
+      };
+      if (!response.ok || !result.uploaded) {
+        throw new Error(result.error ?? "Unable to upload files.");
+      }
+
+      if (onUploaded) {
+        result.uploaded
+          .forEach((item) => onUploaded(item.url, item.type));
+      } else if (content) {
+        const additions = result.uploaded
+          .filter((item) => item.type.startsWith("image/"))
+          .map((item) => ({
+            image: item.url,
+            caption: item.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
+          }));
+        if (additions.length) {
+          updateContent("gallery", [...content.gallery, ...additions].slice(0, 40));
+          setGalleryPage(1);
+          setMediaPage(1);
+        }
+      }
+      setUploadMessage(
+        `${result.uploaded.length} file${result.uploaded.length === 1 ? "" : "s"} uploaded.`,
+      );
+    } catch (error) {
+      setUploadMessage(getErrorMessage(error));
+    } finally {
+      setUploadBusy(false);
+    }
+  }
+
+  function moveItem<T>(items: T[], index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= items.length) {
+      return items;
+    }
+    const next = [...items];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  }
+
+  async function copyPublicLink(path: string) {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${path}`);
+      setMessage("Link copied to your clipboard.");
+      setMessageIsError(false);
+    } catch {
+      setMessage("Unable to copy the link.");
+      setMessageIsError(true);
+    }
+  }
 
   async function loadContent() {
     const response = await fetch("/api/admin/content", { cache: "no-store" });
@@ -127,7 +235,17 @@ export function AdminDashboard() {
 
     async function initialize() {
       try {
-        const response = await fetch("/api/admin/session", { cache: "no-store" });
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 5000);
+        let response: Response;
+        try {
+          response = await fetch("/api/admin/session", {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+        } finally {
+          window.clearTimeout(timeout);
+        }
         const result = (await response.json()) as {
           configured?: boolean;
           authenticated?: boolean;
@@ -198,6 +316,20 @@ export function AdminDashboard() {
     if (content) {
       updateContent("about", { ...content.about, [key]: value });
     }
+  }
+
+  function updateHomepage<K extends keyof SiteContent["homepage"]>(
+    key: K,
+    value: SiteContent["homepage"][K],
+  ) {
+    setContent((current) =>
+      current
+        ? {
+            ...current,
+            homepage: { ...current.homepage, [key]: value },
+          }
+        : current,
+    );
   }
 
   function updateArticle(key: keyof SiteContent["article"], value: string) {
@@ -307,8 +439,7 @@ export function AdminDashboard() {
             <p className="eyebrow">J-RENO content studio</p>
             <h1>Welcome back.</h1>
             <p className="admin-help">
-              Sign in to update the public website. Admin credentials are configured
-              by the site owner and are never stored in the repository.
+              Sign in to manage the public website.
             </p>
             {message && (
               <p className={`admin-message${messageIsError ? " error" : ""}`} role="status">
@@ -345,33 +476,18 @@ export function AdminDashboard() {
 
   return (
     <main className="admin-page">
-      <div className="admin-wrap">
-        <div className="admin-topbar">
-          <div>
-            <p className="eyebrow">J-RENO content studio</p>
-            <h1>Manage your website</h1>
-            <p>Edit the public content and save it to TiDB Cloud.</p>
+      <div className="admin-shell">
+        <aside className="admin-sidebar">
+          <div className="admin-sidebar-brand">
+            <img src="/upload/img%20(110).jpeg" alt="" />
+            <div>
+              <strong>J-RENO</strong>
+              <span>Content studio</span>
+            </div>
           </div>
-          <button className="button-outline" type="button" onClick={handleLogout} disabled={busy}>
-            Sign out
-          </button>
-        </div>
-
-        {!persistenceConfigured && (
-          <p className="admin-message error" role="status">
-            TiDB is not connected yet. You can preview the editor, but saving is
-            disabled until the TiDB environment variables are configured.
-          </p>
-        )}
-        {message && (
-          <p className={`admin-message${messageIsError ? " error" : ""}`} role="status">
-            {message}
-          </p>
-        )}
-
-        <section className="admin-panel">
-          <div className="admin-tabs" role="tablist" aria-label="Content sections">
-            {(["Home", "About", "Programs", "Stories", "Gallery", "Resources"] as const).map((tab) => (
+          <nav className="admin-sidebar-nav" role="tablist" aria-label="Content sections">
+            <p className="admin-sidebar-label">Website content</p>
+            {(["Dashboard", "Home", "About", "Programs", "Stories", "Gallery", "Media", "Resources"] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -379,10 +495,95 @@ export function AdminDashboard() {
                 aria-selected={activeTab === tab}
                 onClick={() => setActiveTab(tab)}
               >
-                {tab}
+                <span className="admin-nav-icon" aria-hidden="true">
+                  {tab === "Dashboard" ? "◆" : tab === "Home" ? "⌂" : tab === "About" ? "i" : tab === "Programs" ? "≡" : tab === "Stories" ? "N" : tab === "Gallery" ? "▦" : tab === "Media" ? "□" : "R"}
+                </span>
+                <span>{tab}</span>
               </button>
             ))}
+          </nav>
+          <div className="admin-sidebar-account">
+            <a href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
+            <button type="button" onClick={handleLogout} disabled={busy}>
+              {busy ? "Signing out…" : "Sign out"}
+            </button>
           </div>
+        </aside>
+
+        <section className="admin-workspace">
+          <div className="admin-topbar">
+            <div>
+              <p className="eyebrow">J-RENO content studio</p>
+              <h1>Manage your website</h1>
+              <p>Edit the public content and save it to TiDB Cloud.</p>
+            </div>
+          </div>
+
+          {!persistenceConfigured && (
+            <p className="admin-message error" role="status">
+              TiDB is not connected yet. You can preview the editor, but saving is
+              disabled until the TiDB environment variables are configured.
+            </p>
+          )}
+          {message && (
+            <p className={`admin-message${messageIsError ? " error" : ""}`} role="status">
+              {message}
+            </p>
+          )}
+
+          <section className="admin-panel">
+
+          {activeTab === "Dashboard" && content && (
+            <div className="admin-dashboard-view">
+              <div className="admin-dashboard-heading">
+                <div>
+                  <p className="eyebrow">At a glance</p>
+                  <h2>Website overview</h2>
+                </div>
+                <a className="button button-dark" href="/" target="_blank" rel="noopener noreferrer">
+                  Preview website <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+              <div className="admin-stat-grid">
+                <button type="button" onClick={() => setActiveTab("Stories")}>
+                  <strong>{content.stories.length}</strong>
+                  <span>Community stories</span>
+                </button>
+                <button type="button" onClick={() => setActiveTab("Gallery")}>
+                  <strong>{content.gallery.length}</strong>
+                  <span>Gallery images</span>
+                </button>
+                <button type="button" onClick={() => setActiveTab("Programs")}>
+                  <strong>{content.programs.length}</strong>
+                  <span>Programs</span>
+                </button>
+                <button type="button" onClick={() => setActiveTab("Resources")}>
+                  <strong>{content.resources.length}</strong>
+                  <span>Resources</span>
+                </button>
+              </div>
+              <div className="admin-quick-grid">
+                <section>
+                  <p className="eyebrow">Create</p>
+                  <h3>Add new content</h3>
+                  <div className="admin-quick-actions">
+                    <button type="button" onClick={() => setActiveTab("Stories")}>+ Community story</button>
+                    <button type="button" onClick={() => setActiveTab("Gallery")}>+ Gallery image</button>
+                    <button type="button" onClick={() => setActiveTab("Programs")}>+ Program</button>
+                  </div>
+                </section>
+                <section>
+                  <p className="eyebrow">Publishing</p>
+                  <h3>Content status</h3>
+                  <p className="admin-help">
+                    {persistenceConfigured
+                      ? "Saving publishes the updated content to the connected TiDB Cloud database."
+                      : "TiDB Cloud is not connected. Saving is unavailable until it is configured."}
+                  </p>
+                </section>
+              </div>
+            </div>
+          )}
 
           {activeTab === "Home" && (
             <div className="admin-form">
@@ -394,10 +595,6 @@ export function AdminDashboard() {
               <label className="admin-field">
                 Short name
                 <input value={content.brand.acronym} onChange={(event) => updateBrand("acronym", event.target.value)} />
-              </label>
-              <label className="admin-field">
-                Tagline
-                <input value={content.brand.tagline} onChange={(event) => updateBrand("tagline", event.target.value)} />
               </label>
               <label className="admin-field">
                 Hero eyebrow
@@ -412,8 +609,28 @@ export function AdminDashboard() {
                 <textarea value={content.hero.description} onChange={(event) => updateHero("description", event.target.value)} />
               </label>
               <label className="admin-field">
+                Hero button label
+                <input value={content.hero.actionLabel} onChange={(event) => updateHero("actionLabel", event.target.value)} />
+              </label>
+              <label className="admin-field">
+                Hero button destination
+                <input value={content.hero.actionHref} onChange={(event) => updateHero("actionHref", event.target.value)} />
+              </label>
+              <label className="admin-field">
                 Hero image path or HTTPS URL
                 <input value={content.hero.image} onChange={(event) => updateHero("image", event.target.value)} />
+                <label className="admin-inline-upload">
+                  <input
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    type="file"
+                    onChange={(event) => {
+                      if (event.target.files) {
+                        void uploadFiles(event.target.files, (url) => updateHero("image", url));
+                      }
+                    }}
+                  />
+                  Upload hero image
+                </label>
               </label>
               <label className="admin-field">
                 About heading
@@ -430,6 +647,18 @@ export function AdminDashboard() {
               <label className="admin-field">
                 About image path or HTTPS URL
                 <input value={content.about.image} onChange={(event) => updateAbout("image", event.target.value)} />
+                <label className="admin-inline-upload">
+                  <input
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    type="file"
+                    onChange={(event) => {
+                      if (event.target.files) {
+                        void uploadFiles(event.target.files, (url) => updateAbout("image", url));
+                      }
+                    }}
+                  />
+                  Upload about image
+                </label>
               </label>
               <h2>Impact figures</h2>
               <StringListEditor
@@ -442,6 +671,75 @@ export function AdminDashboard() {
                 maxItems={8}
                 onChange={(items) => updateContent("stats", items)}
               />
+              <section className="admin-content-section" aria-labelledby="homepage-sections-title">
+                <div>
+                  <p className="eyebrow">Homepage layout</p>
+                  <h2 id="homepage-sections-title">Choose what appears on the homepage</h2>
+                  <p className="admin-help">
+                    Hide a section without deleting its content. Your choice is saved with the rest of the site content.
+                  </p>
+                </div>
+                <div className="admin-toggle-grid">
+                  {homeSectionOptions.map(({ key, label }) => (
+                    <label className="admin-toggle" key={key}>
+                      <input
+                        type="checkbox"
+                        checked={content.homepage[key]}
+                        onChange={(event) => updateHomepage(key, event.target.checked)}
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+              </section>
+              <section className="admin-content-section" aria-labelledby="homepage-copy-title">
+                <div>
+                  <p className="eyebrow">Homepage storytelling</p>
+                  <h2 id="homepage-copy-title">Section headings and calls to action</h2>
+                </div>
+                <div className="admin-field-grid">
+                  <label className="admin-field">
+                    Programs label
+                    <input value={content.homepage.programsEyebrow} onChange={(event) => updateHomepage("programsEyebrow", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Programs heading
+                    <input value={content.homepage.programsTitle} onChange={(event) => updateHomepage("programsTitle", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Stories label
+                    <input value={content.homepage.storiesEyebrow} onChange={(event) => updateHomepage("storiesEyebrow", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Stories heading
+                    <input value={content.homepage.storiesTitle} onChange={(event) => updateHomepage("storiesTitle", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Resources label
+                    <input value={content.homepage.resourcesEyebrow} onChange={(event) => updateHomepage("resourcesEyebrow", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Resources heading
+                    <input value={content.homepage.resourcesTitle} onChange={(event) => updateHomepage("resourcesTitle", event.target.value)} />
+                  </label>
+                  <label className="admin-field admin-field-full">
+                    Resources description
+                    <textarea value={content.homepage.resourcesDescription} onChange={(event) => updateHomepage("resourcesDescription", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Contact label
+                    <input value={content.homepage.contactEyebrow} onChange={(event) => updateHomepage("contactEyebrow", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Contact heading
+                    <input value={content.homepage.contactTitle} onChange={(event) => updateHomepage("contactTitle", event.target.value)} />
+                  </label>
+                  <label className="admin-field">
+                    Contact button
+                    <input value={content.homepage.contactActionLabel} onChange={(event) => updateHomepage("contactActionLabel", event.target.value)} />
+                  </label>
+                </div>
+              </section>
             </div>
           )}
 
@@ -471,35 +769,156 @@ export function AdminDashboard() {
 
           {activeTab === "Programs" && (
             <div className="admin-form">
-              <h2>Programs</h2>
-              <StringListEditor
-                items={content.programs}
-                fields={[
-                  { key: "title", label: "Program name" },
-                  { key: "description", label: "Description", multiline: true },
-                  { key: "image", label: "Image path or HTTPS URL" },
-                ]}
-                createItem={() => ({ title: "New program", description: "Describe this program.", image: "/upload/img%20(69).jpeg" })}
-                maxItems={12}
-                onChange={(items) => updateContent("programs", items)}
-              />
+              <div className="admin-table-heading">
+                <div>
+                  <p className="eyebrow">Programs</p>
+                  <h2>Manage programs</h2>
+                </div>
+                <button
+                  className="button button-dark"
+                  type="button"
+                  disabled={content.programs.length >= 12}
+                  onClick={() =>
+                    updateContent("programs", [
+                      ...content.programs,
+                      { title: "New program", description: "Describe this program.", image: "/upload/img%20(69).jpeg" },
+                    ])
+                  }
+                >
+                  + Add program
+                </button>
+              </div>
+              <div className="admin-table-tools">
+                <input
+                  aria-label="Search programs"
+                  placeholder="Search programs..."
+                  value={tableQuery}
+                  onChange={(event) => setTableQuery(event.target.value)}
+                />
+                <span>{content.programs.length} items</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Program</th>
+                      <th>Description</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {content.programs
+                      .filter((item) => `${item.title} ${item.description}`.toLowerCase().includes(tableQuery.toLowerCase()))
+                      .map((program) => {
+                        const index = content.programs.indexOf(program);
+                        return (
+                          <tr key={`${program.title}-${index}`}>
+                            <td>
+                              <div className="admin-table-item">
+                                <img src={program.image} alt="" />
+                                <strong>{program.title}</strong>
+                              </div>
+                            </td>
+                            <td>
+                              <p className="admin-table-description">{program.description}</p>
+                            </td>
+                            <td><span className="admin-status">Published</span></td>
+                            <td>
+                              <div className="admin-row-actions">
+                                <button type="button" onClick={() => { setEditingIndex(index); setTableQuery(""); }} title="Edit">Edit</button>
+                                <a href="/programs" target="_blank" rel="noopener noreferrer">View</a>
+                                <button type="button" onClick={() => copyPublicLink("/programs")}>Copy link</button>
+                                <button type="button" onClick={() => updateContent("programs", [...content.programs, { ...program }])}>Duplicate</button>
+                                <button type="button" disabled={index === 0} onClick={() => updateContent("programs", moveItem(content.programs, index, -1))}>Move up</button>
+                                <button type="button" disabled={index === content.programs.length - 1} onClick={() => updateContent("programs", moveItem(content.programs, index, 1))}>Move down</button>
+                                <button className="danger" type="button" onClick={() => updateContent("programs", content.programs.filter((_, itemIndex) => itemIndex !== index))}>Delete</button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
           {activeTab === "Stories" && (
             <div className="admin-form">
-              <h2>Impact stories and article</h2>
-              <StringListEditor
-                items={content.stories}
-                fields={[
-                  { key: "title", label: "Story title" },
-                  { key: "description", label: "Story summary", multiline: true },
-                  { key: "image", label: "Image path or HTTPS URL" },
-                ]}
-                createItem={() => ({ title: "New community story", description: "Add a short, verified story.", image: "/upload/img%20(77).jpeg" })}
-                maxItems={12}
-                onChange={(items) => updateContent("stories", items)}
-              />
+              <div className="admin-table-heading">
+                <div>
+                  <p className="eyebrow">Stories</p>
+                  <h2>Manage impact stories</h2>
+                </div>
+                <button
+                  className="button button-dark"
+                  type="button"
+                  disabled={content.stories.length >= 12}
+                  onClick={() =>
+                    updateContent("stories", [
+                      ...content.stories,
+                      { title: "New community story", description: "Add a short, verified story.", image: "/upload/img%20(77).jpeg" },
+                    ])
+                  }
+                >
+                  + Add story
+                </button>
+              </div>
+              <div className="admin-table-tools">
+                <input
+                  aria-label="Search stories"
+                  placeholder="Search stories..."
+                  value={tableQuery}
+                  onChange={(event) => setTableQuery(event.target.value)}
+                />
+                <span>{content.stories.length} items</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Story</th>
+                      <th>Summary</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {content.stories
+                      .filter((item) => `${item.title} ${item.description}`.toLowerCase().includes(tableQuery.toLowerCase()))
+                      .map((story) => {
+                        const index = content.stories.indexOf(story);
+                        const path = `/stories/${storySlug(story.title)}`;
+                        return (
+                          <tr key={`${story.title}-${index}`}>
+                            <td>
+                              <div className="admin-table-item">
+                                <img src={story.image} alt="" />
+                                <strong>{story.title}</strong>
+                              </div>
+                            </td>
+                            <td>
+                              <p className="admin-table-description">{story.description}</p>
+                            </td>
+                            <td><span className="admin-status">Published</span></td>
+                            <td>
+                              <div className="admin-row-actions">
+                                <button type="button" onClick={() => { setEditingIndex(index); setTableQuery(""); }} title="Edit">Edit</button>
+                                <a href={path} target="_blank" rel="noopener noreferrer">View</a>
+                                <button type="button" onClick={() => copyPublicLink(path)}>Copy link</button>
+                                <button type="button" onClick={() => updateContent("stories", [...content.stories, { ...story }])}>Duplicate</button>
+                                <button type="button" disabled={index === 0} onClick={() => updateContent("stories", moveItem(content.stories, index, -1))}>Move up</button>
+                                <button type="button" disabled={index === content.stories.length - 1} onClick={() => updateContent("stories", moveItem(content.stories, index, 1))}>Move down</button>
+                                <button className="danger" type="button" onClick={() => updateContent("stories", content.stories.filter((_, itemIndex) => itemIndex !== index))}>Delete</button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
               <label className="admin-field">
                 Featured article title
                 <input value={content.article.title} onChange={(event) => updateArticle("title", event.target.value)} />
@@ -526,37 +945,283 @@ export function AdminDashboard() {
           {activeTab === "Gallery" && (
             <div className="admin-form">
               <h2>Gallery images</h2>
-              <p className="admin-help">
-                Use an existing path under <code>/upload/</code> or an HTTPS image URL.
-                Uploading files is not enabled yet.
-              </p>
-              <StringListEditor
-                items={content.gallery}
-                fields={[
-                  { key: "image", label: "Image path or HTTPS URL" },
-                  { key: "caption", label: "Caption" },
-                ]}
-                createItem={() => ({ image: "/upload/img%20(77).jpeg", caption: "New gallery image" })}
-                maxItems={40}
-                onChange={(items) => updateContent("gallery", items)}
-              />
+              <label
+                className={`admin-upload-zone${uploadBusy ? " is-uploading" : ""}`}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  void uploadFiles(event.dataTransfer.files);
+                }}
+              >
+                <input
+                  accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                  disabled={uploadBusy}
+                  multiple
+                  type="file"
+                  onChange={(event) => {
+                    if (event.target.files) {
+                      void uploadFiles(event.target.files);
+                    }
+                  }}
+                />
+                <span className="admin-upload-icon" aria-hidden="true">＋</span>
+                <strong>{uploadBusy ? "Uploading…" : "Upload from your device"}</strong>
+                <span>Drag images here or choose JPG, PNG, WebP, GIF, or PDF</span>
+              </label>
+              {uploadMessage && (
+                <p className="admin-upload-message" role="status">{uploadMessage}</p>
+              )}
+              <div className="admin-table-tools">
+                <input
+                  aria-label="Search gallery"
+                  placeholder="Search captions..."
+                  value={tableQuery}
+                  onChange={(event) => setTableQuery(event.target.value)}
+                />
+                <span>{content.gallery.length} images</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Image</th>
+                      <th>Caption</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {content.gallery
+                      .filter((item) => item.caption.toLowerCase().includes(tableQuery.toLowerCase()))
+                      .slice((galleryPage - 1) * pageSize, galleryPage * pageSize)
+                      .map((item) => {
+                        const index = content.gallery.indexOf(item);
+                        return (
+                          <tr key={`${item.image}-${index}`}>
+                            <td>
+                              <div className="admin-table-item">
+                                <img src={item.image} alt="" />
+                                <code>{item.image}</code>
+                              </div>
+                            </td>
+                            <td>
+                              <strong>{item.caption}</strong>
+                            </td>
+                            <td><span className="admin-status">Published</span></td>
+                            <td>
+                              <div className="admin-row-actions">
+                                <button type="button" onClick={() => setEditingIndex(index)} title="Edit">Edit</button>
+                                <a href="/gallery" target="_blank" rel="noopener noreferrer">View</a>
+                                <button type="button" onClick={() => copyPublicLink(item.image)}>Copy image link</button>
+                                <button type="button" onClick={() => updateContent("gallery", [...content.gallery, { ...item }])}>Duplicate</button>
+                                <button type="button" disabled={index === 0} onClick={() => updateContent("gallery", moveItem(content.gallery, index, -1))}>Move up</button>
+                                <button type="button" disabled={index === content.gallery.length - 1} onClick={() => updateContent("gallery", moveItem(content.gallery, index, 1))}>Move down</button>
+                                <button className="danger" type="button" onClick={() => updateContent("gallery", content.gallery.filter((_, itemIndex) => itemIndex !== index))}>Delete</button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+              {content.gallery.length > pageSize && (
+                <nav className="admin-library-pagination" aria-label="Gallery pagination">
+                  <button type="button" disabled={galleryPage === 1} onClick={() => setGalleryPage((page) => Math.max(1, page - 1))}>← Previous</button>
+                  <span>Page {galleryPage} of {Math.ceil(content.gallery.length / pageSize)}</span>
+                  <button type="button" disabled={galleryPage >= Math.ceil(content.gallery.length / pageSize)} onClick={() => setGalleryPage((page) => page + 1)}>Next →</button>
+                </nav>
+              )}
+            </div>
+          )}
+
+          {activeTab === "Media" && (
+            <div className="admin-form">
+              <h2>Media library</h2>
+              <label
+                className={`admin-upload-zone${uploadBusy ? " is-uploading" : ""}`}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  void uploadFiles(event.dataTransfer.files);
+                }}
+              >
+                <input
+                  accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+                  disabled={uploadBusy}
+                  multiple
+                  type="file"
+                  onChange={(event) => {
+                    if (event.target.files) {
+                      void uploadFiles(event.target.files);
+                    }
+                  }}
+                />
+                <span className="admin-upload-icon" aria-hidden="true">＋</span>
+                <strong>{uploadBusy ? "Uploading…" : "Upload media"}</strong>
+                <span>Files are saved under <code>/upload/</code></span>
+              </label>
+              {uploadMessage && (
+                <p className="admin-upload-message" role="status">{uploadMessage}</p>
+              )}
+              <div className="admin-table-tools">
+                <input
+                  aria-label="Search media"
+                  placeholder="Search media..."
+                  value={tableQuery}
+                  onChange={(event) => setTableQuery(event.target.value)}
+                />
+                <span>{content.gallery.length} files</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Preview</th>
+                      <th>Name / caption</th>
+                      <th>File</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {content.gallery
+                      .filter((item) => `${item.caption} ${item.image}`.toLowerCase().includes(tableQuery.toLowerCase()))
+                      .slice((mediaPage - 1) * pageSize, mediaPage * pageSize)
+                      .map((item) => {
+                        const index = content.gallery.indexOf(item);
+                        return (
+                          <tr key={`${item.image}-${index}`}>
+                            <td>
+                              <div className="admin-table-item">
+                                <img src={item.image} alt="" />
+                              </div>
+                            </td>
+                            <td>
+                              <strong>{item.caption}</strong>
+                            </td>
+                            <td><code>{item.image}</code></td>
+                            <td>
+                              <div className="admin-row-actions">
+                                <button type="button" onClick={() => { setActiveTab("Gallery"); setEditingIndex(index); }} title="Edit">Edit</button>
+                                <a href={item.image} target="_blank" rel="noopener noreferrer">View</a>
+                                <button type="button" onClick={() => copyPublicLink(item.image)}>Copy link</button>
+                                <button type="button" onClick={() => updateContent("gallery", [...content.gallery, { ...item }])}>Duplicate</button>
+                                <button className="danger" type="button" onClick={() => updateContent("gallery", content.gallery.filter((_, itemIndex) => itemIndex !== index))}>Delete</button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+              {content.gallery.length > pageSize && (
+                <nav className="admin-library-pagination" aria-label="Media pagination">
+                  <button type="button" disabled={mediaPage === 1} onClick={() => setMediaPage((page) => Math.max(1, page - 1))}>← Previous</button>
+                  <span>Page {mediaPage} of {Math.ceil(content.gallery.length / pageSize)}</span>
+                  <button type="button" disabled={mediaPage >= Math.ceil(content.gallery.length / pageSize)} onClick={() => setMediaPage((page) => page + 1)}>Next →</button>
+                </nav>
+              )}
             </div>
           )}
 
           {activeTab === "Resources" && (
             <div className="admin-form">
-              <h2>Resources and contact information</h2>
-              <StringListEditor
-                items={content.resources}
-                fields={[
-                  { key: "title", label: "Resource title" },
-                  { key: "description", label: "Description", multiline: true },
-                  { key: "url", label: "File path or HTTPS URL" },
-                ]}
-                createItem={() => ({ title: "New resource", description: "Describe this resource.", url: "/pdf/User_guide.pdf" })}
-                maxItems={30}
-                onChange={(items) => updateContent("resources", items)}
-              />
+              <div className="admin-table-heading">
+                <div>
+                  <p className="eyebrow">Resources</p>
+                  <h2>Manage resources</h2>
+                </div>
+                <button
+                  className="button button-dark"
+                  type="button"
+                  disabled={content.resources.length >= 30}
+                  onClick={() =>
+                    updateContent("resources", [
+                      ...content.resources,
+                      { title: "New resource", description: "Describe this resource.", url: "/pdf/User_guide.pdf" },
+                    ])
+                  }
+                >
+                  + Add resource
+                </button>
+              </div>
+              <label className={`admin-upload-zone${uploadBusy ? " is-uploading" : ""}`}>
+                <input
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                  multiple
+                  type="file"
+                  onChange={(event) => {
+                    if (event.target.files) {
+                      void uploadFiles(event.target.files, (url, type) => {
+                        updateContent("resources", [
+                          ...content.resources,
+                          {
+                            title: type === "application/pdf" ? "New PDF resource" : "New image resource",
+                            description: "Uploaded resource.",
+                            url,
+                          },
+                        ]);
+                      });
+                    }
+                  }}
+                />
+                <span className="admin-upload-icon" aria-hidden="true">＋</span>
+                <strong>Upload a resource</strong>
+                <span>PDF, JPG, PNG, or WebP</span>
+              </label>
+              <div className="admin-table-tools">
+                <input
+                  aria-label="Search resources"
+                  placeholder="Search resources..."
+                  value={tableQuery}
+                  onChange={(event) => setTableQuery(event.target.value)}
+                />
+                <span>{content.resources.length} items</span>
+              </div>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Resource</th>
+                      <th>Description</th>
+                      <th>File</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {content.resources
+                      .filter((item) => `${item.title} ${item.description}`.toLowerCase().includes(tableQuery.toLowerCase()))
+                      .map((resource) => {
+                        const index = content.resources.indexOf(resource);
+                        return (
+                          <tr key={`${resource.title}-${index}`}>
+                            <td>
+                              <strong>{resource.title}</strong>
+                            </td>
+                            <td>
+                              <p className="admin-table-description">{resource.description}</p>
+                            </td>
+                            <td>
+                              <code>{resource.url}</code>
+                            </td>
+                            <td>
+                              <div className="admin-row-actions">
+                                <button type="button" onClick={() => setEditingIndex(index)} title="Edit">Edit</button>
+                                <a href={resource.url} target="_blank" rel="noopener noreferrer">View</a>
+                                <button type="button" onClick={() => copyPublicLink(resource.url)}>Copy link</button>
+                                <button type="button" onClick={() => updateContent("resources", [...content.resources, { ...resource }])}>Duplicate</button>
+                                <button type="button" disabled={index === 0} onClick={() => updateContent("resources", moveItem(content.resources, index, -1))}>Move up</button>
+                                <button type="button" disabled={index === content.resources.length - 1} onClick={() => updateContent("resources", moveItem(content.resources, index, 1))}>Move down</button>
+                                <button className="danger" type="button" onClick={() => updateContent("resources", content.resources.filter((_, itemIndex) => itemIndex !== index))}>Delete</button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
               <label className="admin-field">
                 Mailing address
                 <input value={content.contact.address} onChange={(event) => updateContent("contact", { ...content.contact, address: event.target.value })} />
@@ -576,6 +1241,169 @@ export function AdminDashboard() {
             </div>
           )}
 
+          {editingIndex !== null && (
+            <>
+              <button
+                className="admin-editor-backdrop"
+                type="button"
+                aria-label="Close editor"
+                onClick={() => setEditingIndex(null)}
+              />
+              <aside className="admin-editor-drawer" aria-label="Edit content">
+                <div className="admin-editor-header">
+                  <div>
+                    <p className="eyebrow">Edit content</p>
+                    <h2>{activeTab}</h2>
+                  </div>
+                  <button type="button" onClick={() => setEditingIndex(null)} aria-label="Close editor">×</button>
+                </div>
+
+                {activeTab === "Stories" && content.stories[editingIndex] && (
+                  <div className="admin-editor-body">
+                    <div className="admin-editor-media">
+                      <img src={content.stories[editingIndex].image} alt="" />
+                      <label className="admin-card-upload">
+                        <input
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          type="file"
+                          onChange={(event) => {
+                            if (event.target.files) {
+                              void uploadFiles(event.target.files, (url) =>
+                                updateContent("stories", content.stories.map((item, index) =>
+                                  index === editingIndex ? { ...item, image: url } : item,
+                                )),
+                              );
+                            }
+                          }}
+                        />
+                        Replace image
+                      </label>
+                    </div>
+                    <label className="admin-field">
+                      Story title
+                      <input
+                        value={content.stories[editingIndex].title}
+                        onChange={(event) =>
+                          updateContent("stories", content.stories.map((item, index) =>
+                            index === editingIndex ? { ...item, title: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      Story summary
+                      <textarea
+                        rows={8}
+                        value={content.stories[editingIndex].description}
+                        onChange={(event) =>
+                          updateContent("stories", content.stories.map((item, index) =>
+                            index === editingIndex ? { ...item, description: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {activeTab === "Programs" && content.programs[editingIndex] && (
+                  <div className="admin-editor-body">
+                    <label className="admin-field">
+                      Program name
+                      <input
+                        value={content.programs[editingIndex].title}
+                        onChange={(event) =>
+                          updateContent("programs", content.programs.map((item, index) =>
+                            index === editingIndex ? { ...item, title: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      Description
+                      <textarea
+                        rows={9}
+                        value={content.programs[editingIndex].description}
+                        onChange={(event) =>
+                          updateContent("programs", content.programs.map((item, index) =>
+                            index === editingIndex ? { ...item, description: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
+
+                {activeTab === "Gallery" && content.gallery[editingIndex] && (
+                  <div className="admin-editor-body">
+                    <div className="admin-editor-media">
+                      <img src={content.gallery[editingIndex].image} alt="" />
+                    </div>
+                    <label className="admin-field">
+                      Image caption
+                      <textarea
+                        rows={5}
+                        value={content.gallery[editingIndex].caption}
+                        onChange={(event) =>
+                          updateContent("gallery", content.gallery.map((item, index) =>
+                            index === editingIndex ? { ...item, caption: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      Image path
+                      <input value={content.gallery[editingIndex].image} readOnly />
+                    </label>
+                  </div>
+                )}
+
+                {activeTab === "Resources" && content.resources[editingIndex] && (
+                  <div className="admin-editor-body">
+                    <label className="admin-field">
+                      Resource title
+                      <input
+                        value={content.resources[editingIndex].title}
+                        onChange={(event) =>
+                          updateContent("resources", content.resources.map((item, index) =>
+                            index === editingIndex ? { ...item, title: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      Description
+                      <textarea
+                        rows={7}
+                        value={content.resources[editingIndex].description}
+                        onChange={(event) =>
+                          updateContent("resources", content.resources.map((item, index) =>
+                            index === editingIndex ? { ...item, description: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                    <label className="admin-field">
+                      File path or URL
+                      <input
+                        value={content.resources[editingIndex].url}
+                        onChange={(event) =>
+                          updateContent("resources", content.resources.map((item, index) =>
+                            index === editingIndex ? { ...item, url: event.target.value } : item,
+                          ))
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
+
+                <div className="admin-editor-footer">
+                  <button type="button" className="button-outline" onClick={() => setEditingIndex(null)}>Close</button>
+                  <button type="button" className="button button-dark" onClick={() => setEditingIndex(null)}>Done editing</button>
+                </div>
+              </aside>
+            </>
+          )}
+
           <div className="admin-actions">
             <button
               className="button button-dark"
@@ -589,6 +1417,7 @@ export function AdminDashboard() {
               Changes are published to the public site after saving.
             </span>
           </div>
+        </section>
         </section>
       </div>
     </main>

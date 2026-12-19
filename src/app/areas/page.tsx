@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageIntro } from "@/components/page-intro";
 import { SiteShell } from "@/components/site-shell";
 import { getSiteContent } from "@/lib/database";
 
@@ -12,16 +13,12 @@ export default async function AreasPage() {
   return (
     <SiteShell content={content}>
       <main>
-        <section className="page-hero">
-          <div className="container">
-            <p className="eyebrow">Where we work</p>
-            <h1>Connected communities across West Nile.</h1>
-            <p>
-              J-RENO works with partners and communities in Adjumani and Arua
-              to support access to justice, protection, and opportunity.
-            </p>
-          </div>
-        </section>
+        <PageIntro
+          eyebrow="Where we work"
+          title="Connected communities across West Nile."
+          description="J-RENO works with partners and communities in Adjumani and Arua to support access to justice, protection, and opportunity."
+          image={content.about.image}
+        />
         <section className="section">
           <div className="container location-grid">
             <article className="location-card">

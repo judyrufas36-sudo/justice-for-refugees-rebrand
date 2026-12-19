@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageIntro } from "@/components/page-intro";
 import { SiteShell } from "@/components/site-shell";
 import { getSiteContent } from "@/lib/database";
 
@@ -11,21 +12,19 @@ export default async function ResourcesPage() {
   return (
     <SiteShell content={content}>
       <main>
-        <section className="page-hero">
-          <div className="container">
-            <p className="eyebrow">Knowledge & support</p>
-            <h1>Resources to help you take the next step.</h1>
-            <p>
-              Download guides and information on rights, safety, wellbeing, and
-              community support.
-            </p>
-          </div>
-        </section>
+        <PageIntro
+          eyebrow="Knowledge & support"
+          title="Resources to help you take the next step."
+          description="Download guides and information on rights, safety, wellbeing, and community support."
+          image={content.hero.image}
+        />
         <section className="section">
           <div className="container resource-grid">
             {content.resources.map((resource, index) => (
               <article className="resource-card" key={resource.title}>
-                <span className="resource-number">0{index + 1}</span>
+                <span className="resource-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <h2>{resource.title}</h2>
                 <p>{resource.description}</p>
                 <a className="text-link" href={resource.url} download>

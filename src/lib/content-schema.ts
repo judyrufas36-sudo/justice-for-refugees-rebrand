@@ -11,9 +11,29 @@ const url = z
       (value.startsWith("/") && !value.startsWith("//")) ||
       value.startsWith("https://"),
     {
-    message: "Use a local path or an HTTPS URL.",
+      message: "Use a local path or an HTTPS URL.",
     },
   );
+
+const homepageDefaults = {
+  showStats: true,
+  showAbout: true,
+  showPrograms: true,
+  showStories: true,
+  showResources: true,
+  showContact: true,
+  programsEyebrow: "What we do",
+  programsTitle: "Justice in action, shaped by community.",
+  storiesEyebrow: "Community voices",
+  storiesTitle: "Change begins when people come together.",
+  resourcesEyebrow: "Knowledge & support",
+  resourcesTitle: "Useful information, made easier to find.",
+  resourcesDescription:
+    "Browse practical resources on rights, protection, wellbeing, and community support.",
+  contactEyebrow: "Stand with communities",
+  contactTitle: "There is a place for you in this work.",
+  contactActionLabel: "Start a conversation",
+};
 
 export const siteContentSchema = z
   .object({
@@ -28,7 +48,30 @@ export const siteContentSchema = z
       description: text(700),
       image: url,
       actionLabel: text(50),
+      actionHref: url.default("/programs"),
     }),
+    homepage: z
+      .object({
+        showStats: z.boolean().default(homepageDefaults.showStats),
+        showAbout: z.boolean().default(homepageDefaults.showAbout),
+        showPrograms: z.boolean().default(homepageDefaults.showPrograms),
+        showStories: z.boolean().default(homepageDefaults.showStories),
+        showResources: z.boolean().default(homepageDefaults.showResources),
+        showContact: z.boolean().default(homepageDefaults.showContact),
+        programsEyebrow: text(80).default(homepageDefaults.programsEyebrow),
+        programsTitle: text(180).default(homepageDefaults.programsTitle),
+        storiesEyebrow: text(80).default(homepageDefaults.storiesEyebrow),
+        storiesTitle: text(180).default(homepageDefaults.storiesTitle),
+        resourcesEyebrow: text(80).default(homepageDefaults.resourcesEyebrow),
+        resourcesTitle: text(180).default(homepageDefaults.resourcesTitle),
+        resourcesDescription: text(700).default(
+          homepageDefaults.resourcesDescription,
+        ),
+        contactEyebrow: text(80).default(homepageDefaults.contactEyebrow),
+        contactTitle: text(180).default(homepageDefaults.contactTitle),
+        contactActionLabel: text(50).default(homepageDefaults.contactActionLabel),
+      })
+      .default(homepageDefaults),
     about: z.object({
       title: text(140),
       body: text(1600),

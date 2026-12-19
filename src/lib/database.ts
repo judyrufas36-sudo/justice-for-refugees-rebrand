@@ -67,19 +67,25 @@ export async function getSiteContent(): Promise<SiteContent> {
     return seedContent;
   }
 
-  const [rows] = await connectionPool.query(
-    "SELECT payload FROM site_content WHERE content_key = ? LIMIT 1",
-    ["main"],
-  );
-  const row = (rows as Array<{ payload: unknown }>)[0];
+  try {
+    const [rows] = await connectionPool.query(
+      "SELECT payload FROM site_content WHERE content_key = ? LIMIT 1",
+      ["main"],
+    );
+    const row = (rows as Array<{ payload: unknown }>)[0];
 
-  if (!row) {
+    if (!row) {
+      return seedContent;
+    }
+
+    const payload =
+      typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload;
+    return siteContentSchema.parse(payload);
+  } catch (error) {
+    console.error("TiDB content unavailable; using bundled J-RENO content.", error);
+    pool = undefined;
     return seedContent;
   }
-
-  const payload =
-    typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload;
-  return siteContentSchema.parse(payload);
 }
 
 export async function saveSiteContent(content: SiteContent): Promise<void> {
