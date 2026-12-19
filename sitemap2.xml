@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+
+  <!-- Homepage -->
+  <url>
+    <loc>https://j-reno.org/</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- Justice for Refugee Networks Organization Arua -->
+  <url>
+    <loc>https://j-reno.org/justice-for-refugee-networks-organization-arua</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Justice for Refugee Networks Organization Adjumani -->
+  <url>
+    <loc>https://j-reno.org/justice-for-refugee-networks-organization-adjumani</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Justice for Refugee Networks Organization Arua Adjumani -->
+  <url>
+    <loc>https://j-reno.org/justice-for-refugee-networks-organization-arua-adjumani</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- Arua Justice for Refugee Networks Organization -->
+  <url>
+    <loc>https://j-reno.org/arua-justice-for-refugee-networks-organization</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Adjumani Justice for Refugee Networks Organization -->
+  <url>
+    <loc>https://j-reno.org/adjumani-justice-for-refugee-networks-organization</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Refugee Justice Organization Arua -->
+  <url>
+    <loc>https://j-reno.org/refugee-justice-organization-arua</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Refugee Justice Organization Adjumani -->
+  <url>
+    <loc>https://j-reno.org/refugee-justice-organization-adjumani</loc>
+    <lastmod>2025-09-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+</urlset>

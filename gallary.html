@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J-RENO Gallery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #212529;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* Gallery Section */
+        .gallery-section {
+            padding: 80px 0;
+            background: white;
+        }
+        
+        .section-header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        
+        .section-badge {
+            display: inline-flex;
+            align-items: center;
+            background: linear-gradient(135deg, #6A11CB 0%, #2575FC 100%);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        
+        .section-badge i {
+            margin-right: 8px;
+        }
+        
+        .section-header h2 {
+            font-size: 36px;
+            margin-bottom: 15px;
+            color: #212529;
+        }
+        
+        .section-header p {
+            font-size: 18px;
+            color: #495057;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        /* Filter Controls */
+        .gallery-filters {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+        
+        .filter-btn {
+            padding: 10px 20px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 30px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-btn:hover, .filter-btn.active {
+            background: linear-gradient(135deg, #6A11CB 0%, #2575FC 100%);
+            color: white;
+        }
+        
+        /* Gallery Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .gallery-item {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            aspect-ratio: 4/3;
+        }
+        
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        
+        .gallery-item:hover img {
+            transform: scale(1.1);
+        }
+        
+        .gallery-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 20px;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .gallery-item:hover .gallery-overlay {
+            opacity: 1;
+        }
+        
+        .gallery-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .gallery-category {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+        
+        /* Pagination */
+        .gallery-pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 40px;
+        }
+        
+        .pagination-btn {
+            padding: 10px 16px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .pagination-btn:hover, .pagination-btn.active {
+            background: linear-gradient(135deg, #6A11CB 0%, #2575FC 100%);
+            color: white;
+        }
+        
+        .pagination-info {
+            display: flex;
+            align-items: center;
+            margin: 0 15px;
+            color: #495057;
+        }
+        
+        /* Lightbox Modal */
+        .lightbox-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .lightbox-content {
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+        }
+        
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 80vh;
+            border-radius: 8px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.3);
+        }
+        
+        .lightbox-caption {
+            color: white;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 18px;
+        }
+        
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.5);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .lightbox-nav {
+            position: absolute;
+            top: 50%;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            transform: translateY(-50%);
+        }
+        
+        .lightbox-nav button {
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: flex;
+            justify-content: center;
+            padding: 40px 0;
+        }
+        
+        .loading-dots {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .loading-dots span {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #6A11CB;
+            animation: pulse 1.5s infinite ease-in-out;
+        }
+        
+        .loading-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .loading-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .gallery-grid {
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 15px;
+            }
+            
+            .section-header h2 {
+                font-size: 28px;
+            }
+            
+            .section-header p {
+                font-size: 16px;
+            }
+            
+            .gallery-filters {
+                gap: 10px;
+            }
+            
+            .filter-btn {
+                padding: 8px 16px;
+                font-size: 14px;
+            }
+            
+            .pagination-btn {
+                padding: 8px 12px;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .gallery-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .lightbox-nav button {
+                width: 40px;
+                height: 40px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Gallery Section -->
+    <section class="gallery-section" id="gallery">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-badge">
+                    <i class="fas fa-images"></i>
+                    Our Gallery
+                </div>
+                <h2>Capturing Our Impact</h2>
+                <p>Explore our work through images that showcase our programs, community engagements, and the people we serve.</p>
+            </div>
+
+            <div class="gallery-filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="programs">Programs</button>
+                <button class="filter-btn" data-filter="community">Community</button>
+                <button class="filter-btn" data-filter="events">Events</button>
+                <button class="filter-btn" data-filter="impact">Impact Stories</button>
+            </div>
+
+            <div class="gallery-grid" id="gallery-grid">
+                <!-- Images will be dynamically loaded here -->
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="loading-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+
+            <div class="gallery-pagination">
+                <button class="pagination-btn" id="prev-page">Previous</button>
+                <div class="pagination-info">Page <span id="current-page">1</span> of 9</div>
+                <button class="pagination-btn" id="next-page">Next</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Lightbox Modal -->
+    <div class="lightbox-modal" id="lightbox">
+        <div class="lightbox-content">
+            <span class="lightbox-close" id="close-lightbox">&times;</span>
+            <img src="" alt="" id="lightbox-image">
+            <div class="lightbox-caption" id="lightbox-caption"></div>
+            <div class="lightbox-nav">
+                <button id="prev-btn"><i class="fas fa-chevron-left"></i></button>
+                <button id="next-btn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Configuration
+            const IMAGES_COUNT = 88;
+            const IMAGES_PER_PAGE = 9;
+            const TOTAL_PAGES = Math.ceil(IMAGES_COUNT / IMAGES_PER_PAGE);
+            
+            // DOM Elements
+            const galleryGrid = document.getElementById('gallery-grid');
+            const loadingElement = document.getElementById('loading');
+            const currentPageElement = document.getElementById('current-page');
+            const prevPageBtn = document.getElementById('prev-page');
+            const nextPageBtn = document.getElementById('next-page');
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            
+            // State
+            let currentPage = 1;
+            let currentFilter = 'all';
+            
+            // Categories for images
+            const categories = ['programs', 'community', 'events', 'impact'];
+            
+            // Generate image data
+            function generateImageData() {
+                const images = [];
+                
+                for (let i = 1; i <= IMAGES_COUNT; i++) {
+                    // Assign random category
+                    const category = categories[Math.floor(Math.random() * categories.length)];
+                    
+                    // Generate title based on category
+                    let title;
+                    switch(category) {
+                        case 'programs':
+                            title = `Program Activity ${i}`;
+                            break;
+                        case 'community':
+                            title = `Community Engagement ${i}`;
+                            break;
+                        case 'events':
+                            title = `Event ${i}`;
+                            break;
+                        case 'impact':
+                            title = `Impact Story ${i}`;
+                            break;
+                        default:
+                            title = `Image ${i}`;
+                    }
+                    
+                    images.push({
+                        id: i,
+                        src: `upload/img (${i}).jpeg`,
+                        title: title,
+                        category: category
+                    });
+                }
+                
+                return images;
+            }
+            
+            const allImages = generateImageData();
+            
+            // Filter images based on category
+            function filterImages() {
+                if (currentFilter === 'all') {
+                    return allImages;
+                }
+                return allImages.filter(image => image.category === currentFilter);
+            }
+            
+            // Get current page images
+            function getCurrentPageImages() {
+                const filteredImages = filterImages();
+                const startIndex = (currentPage - 1) * IMAGES_PER_PAGE;
+                const endIndex = startIndex + IMAGES_PER_PAGE;
+                return filteredImages.slice(startIndex, endIndex);
+            }
+            
+            // Render gallery
+            function renderGallery() {
+                // Show loading
+                loadingElement.style.display = 'flex';
+                galleryGrid.innerHTML = '';
+                
+                // Simulate loading delay
+                setTimeout(() => {
+                    const images = getCurrentPageImages();
+                    
+                    if (images.length === 0) {
+                        galleryGrid.innerHTML = `
+                            <div class="no-images" style="grid-column: 1 / -1; text-align: center; padding: 40px;">
+                                <h3>No images found</h3>
+                                <p>Try selecting a different filter</p>
+                            </div>
+                        `;
+                    } else {
+                        images.forEach(image => {
+                            const galleryItem = document.createElement('div');
+                            galleryItem.className = 'gallery-item';
+                            galleryItem.setAttribute('data-category', image.category);
+                            galleryItem.setAttribute('data-id', image.id);
+                            
+                            galleryItem.innerHTML = `
+                                <img src="${image.src}" alt="${image.title}">
+                                <div class="gallery-overlay">
+                                    <div class="gallery-title">${image.title}</div>
+                                    <div class="gallery-category">${image.category.charAt(0).toUpperCase() + image.category.slice(1)}</div>
+                                </div>
+                            `;
+                            
+                            galleryGrid.appendChild(galleryItem);
+                        });
+                    }
+                    
+                    // Hide loading
+                    loadingElement.style.display = 'none';
+                    
+                    // Update pagination info
+                    currentPageElement.textContent = currentPage;
+                    
+                    // Update pagination buttons
+                    prevPageBtn.disabled = currentPage === 1;
+                    nextPageBtn.disabled = currentPage === TOTAL_PAGES;
+                    
+                    // Add event listeners to new gallery items
+                    addGalleryEventListeners();
+                }, 500);
+            }
+            
+            // Pagination functions
+            function goToPage(page) {
+                if (page < 1 || page > TOTAL_PAGES) return;
+                
+                currentPage = page;
+                renderGallery();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            
+            function goToNextPage() {
+                goToPage(currentPage + 1);
+            }
+            
+            function goToPrevPage() {
+                goToPage(currentPage - 1);
+            }
+            
+            // Filter functionality
+            function setFilter(filter) {
+                currentFilter = filter;
+                currentPage = 1;
+                renderGallery();
+                
+                // Update active filter button
+                filterButtons.forEach(button => {
+                    if (button.getAttribute('data-filter') === filter) {
+                        button.classList.add('active');
+                    } else {
+                        button.classList.remove('active');
+                    }
+                });
+            }
+            
+            // Lightbox functionality
+            function setupLightbox() {
+                const lightbox = document.getElementById('lightbox');
+                const lightboxImage = document.getElementById('lightbox-image');
+                const lightboxCaption = document.getElementById('lightbox-caption');
+                const closeLightbox = document.getElementById('close-lightbox');
+                const prevBtn = document.getElementById('prev-btn');
+                const nextBtn = document.getElementById('next-btn');
+                
+                let currentImageIndex = 0;
+                let currentImages = [];
+                
+                function openLightbox(imageId) {
+                    currentImages = filterImages();
+                    currentImageIndex = currentImages.findIndex(img => img.id === imageId);
+                    
+                    if (currentImageIndex === -1) return;
+                    
+                    const image = currentImages[currentImageIndex];
+                    lightboxImage.src = image.src;
+                    lightboxCaption.textContent = image.title;
+                    
+                    lightbox.style.display = 'flex';
+                    document.body.style.overflow = 'hidden';
+                }
+                
+                function closeLightboxModal() {
+                    lightbox.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+                
+                function navigateImage(direction) {
+                    currentImageIndex += direction;
+                    
+                    if (currentImageIndex < 0) {
+                        currentImageIndex = currentImages.length - 1;
+                    } else if (currentImageIndex >= currentImages.length) {
+                        currentImageIndex = 0;
+                    }
+                    
+                    const image = currentImages[currentImageIndex];
+                    lightboxImage.src = image.src;
+                    lightboxCaption.textContent = image.title;
+                }
+                
+                // Add event listeners
+                closeLightbox.addEventListener('click', closeLightboxModal);
+                prevBtn.addEventListener('click', () => navigateImage(-1));
+                nextBtn.addEventListener('click', () => navigateImage(1));
+                
+                // Close lightbox when clicking outside the image
+                lightbox.addEventListener('click', (e) => {
+                    if (e.target === lightbox) {
+                        closeLightboxModal();
+                    }
+                });
+                
+                // Keyboard navigation
+                document.addEventListener('keydown', (e) => {
+                    if (lightbox.style.display === 'flex') {
+                        if (e.key === 'Escape') {
+                            closeLightboxModal();
+                        } else if (e.key === 'ArrowLeft') {
+                            navigateImage(-1);
+                        } else if (e.key === 'ArrowRight') {
+                            navigateImage(1);
+                        }
+                    }
+                });
+                
+                return openLightbox;
+            }
+            
+            // Add event listeners to gallery items
+            function addGalleryEventListeners() {
+                const galleryItems = document.querySelectorAll('.gallery-item');
+                const openLightbox = setupLightbox();
+                
+                galleryItems.forEach(item => {
+                    item.addEventListener('click', () => {
+                        const imageId = parseInt(item.getAttribute('data-id'));
+                        openLightbox(imageId);
+                    });
+                });
+            }
+            
+            // Initialize event listeners
+            function initEventListeners() {
+                // Pagination buttons
+                prevPageBtn.addEventListener('click', goToPrevPage);
+                nextPageBtn.addEventListener('click', goToNextPage);
+                
+                // Filter buttons
+                filterButtons.forEach(button => {
+                    button.addEventListener('click', () => {
+                        const filter = button.getAttribute('data-filter');
+                        setFilter(filter);
+                    });
+                });
+            }
+            
+            // Initialize the gallery
+            function initGallery() {
+                initEventListeners();
+                renderGallery();
+            }
+            
+            // Start the gallery
+            initGallery();
+        });
+    </script>
+</body>
+</html>

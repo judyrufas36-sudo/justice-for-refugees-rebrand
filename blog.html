@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reclaiming Our Voices: Gender-Based Violence - J-RENO</title>
+    <link rel="icon" type="image/png" href="upload/img (10).png">
+    
+    <!-- Fonts and Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* CSS Reset and Variables */
+        :root {
+            --primary: #0054A6;
+            --primary-dark: #003A73;
+            --secondary: #E63946;
+            --accent: #F9A826;
+            --light: #F5F7FA;
+            --dark: #333333;
+            --gray: #6C757D;
+            --light-gray: #E9ECEF;
+            --white: #FFFFFF;
+            --success: #28A745;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background-color: var(--white);
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+
+        h1 {
+            font-size: 3rem;
+        }
+
+        h2 {
+            font-size: 2.2rem;
+            color: var(--primary);
+            margin-top: 2.5rem;
+        }
+
+        h3 {
+            font-size: 1.8rem;
+            color: var(--primary-dark);
+            margin-top: 2rem;
+        }
+
+        p {
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        a {
+            text-decoration: none;
+            color: var(--primary);
+            transition: var(--transition);
+        }
+
+        a:hover {
+            color: var(--primary-dark);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        section {
+            padding: 4rem 0;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--white);
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            z-index: 1000;
+            transition: var(--transition);
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .logo-icon {
+            margin-right: 0.5rem;
+            font-size: 1.8rem;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+        }
+
+        .nav-link {
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary);
+        }
+
+        .nav-cta {
+            margin-left: 1rem;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--dark);
+            cursor: pointer;
+        }
+
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--white);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: translateY(-100%);
+            transition: var(--transition);
+        }
+
+        .mobile-menu.active {
+            transform: translateY(0);
+        }
+
+        .mobile-menu-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .mobile-link {
+            display: block;
+            padding: 1rem;
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        .mobile-cta {
+            margin-top: 1.5rem;
+        }
+
+        /* Blog Header */
+        .blog-header {
+            position: relative;
+            min-height: 60vh;
+            display: flex;
+            align-items: center;
+            background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url('upload/img (69).jpeg') no-repeat center center/cover;
+            color: var(--white);
+            padding-top: 80px;
+            margin-bottom: 3rem;
+        }
+
+        .blog-header-content {
+            max-width: 800px;
+            text-align: center;
+            margin: 0 auto;
+        }
+
+        .blog-badge {
+            display: inline-block;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: var(--white);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .blog-title {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .blog-meta {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .meta-item i {
+            margin-right: 0.5rem;
+        }
+
+        /* Blog Content */
+        .blog-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .article-section {
+            margin-bottom: 3rem;
+        }
+
+        .article-section p {
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+
+        .quote {
+            border-left: 4px solid var(--primary);
+            padding-left: 1.5rem;
+            margin: 2rem 0;
+            font-style: italic;
+            color: var(--gray);
+        }
+
+        .highlight-box {
+            background-color: var(--light);
+            padding: 2rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .highlight-box h4 {
+            color: var(--secondary);
+            margin-bottom: 1rem;
+        }
+
+        .author-section {
+            background-color: var(--light);
+            padding: 2rem;
+            border-radius: 8px;
+            margin: 3rem 0;
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .author-image {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .author-info h4 {
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .author-info p {
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        /* Call to Action */
+        .cta-section {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('upload/img (1).jpeg') no-repeat center center/cover;
+            color: var(--white);
+            text-align: center;
+            padding: 4rem 0;
+            margin-top: 3rem;
+        }
+
+        .cta-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .cta-actions {
+            margin: 2rem 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.8rem 1.8rem;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            color: var(--white);
+        }
+
+        .btn-white {
+            background-color: var(--white);
+            color: var(--primary);
+        }
+
+        .btn-white:hover {
+            background-color: var(--light);
+            color: var(--primary-dark);
+        }
+
+        .btn-transparent {
+            background-color: transparent;
+            color: var(--white);
+            border: 2px solid var(--white);
+        }
+
+        .btn-transparent:hover {
+            background-color: var(--white);
+            color: var(--primary);
+        }
+
+        /* Footer */
+        .footer {
+            background-color: var(--dark);
+            color: var(--white);
+            padding: 3rem 0 1rem;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--white);
+            margin-bottom: 1rem;
+        }
+
+        .footer p {
+            opacity: 0.8;
+            margin-bottom: 1.5rem;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-link {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            transition: var(--transition);
+        }
+
+        .social-link:hover {
+            background-color: var(--primary);
+            color: var(--white);
+        }
+
+        .footer-section h3 {
+            color: var(--white);
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 0.8rem;
+        }
+
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .footer-links a:hover {
+            color: var(--white);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem 0;
+            text-align: center;
+        }
+
+        /* Back to Top Button */
+        .back-to-top {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 50px;
+            height: 50px;
+            background-color: var(--primary);
+            color: var(--white);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+            z-index: 999;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            h2 {
+                font-size: 2rem;
+            }
+            
+            .blog-title {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            section {
+                padding: 3rem 0;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            h2 {
+                font-size: 1.8rem;
+            }
+            
+            h3 {
+                font-size: 1.5rem;
+            }
+            
+            .nav-links, .nav-cta {
+                display: none;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .blog-title {
+                font-size: 2rem;
+            }
+            
+            .blog-meta {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .author-section {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .cta-actions {
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 300px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            h2 {
+                font-size: 1.6rem;
+            }
+            
+            .blog-title {
+                font-size: 1.8rem;
+            }
+            
+            .blog-content {
+                padding: 0 1rem;
+            }
+        }
+    </style>
+</head>
+<!-- Navigation -->
+<nav class="navbar" id="navbar">
+    <div class="nav-container">
+        <a href="index.html" class="logo">
+            <img src="upload/img (110).jpeg" alt="J-RENO Logo" class="logo-image">
+            <div class="logo-icon">
+                <i class="fas fa-hands-helping"></i>
+            </div>
+            <span>J-RENO</span>
+        </a>
+
+        <ul class="nav-links" id="navLinks">
+            <li><a href="index.html#home" class="nav-link">Home</a></li>
+            <li><a href="index.html#about" class="nav-link">About</a></li>
+            <li><a href="index.html#work" class="nav-link">Our Work</a></li>
+            <li><a href="index.html#impact" class="nav-link">Impact</a></li>
+            <li><a href="index.html#involved" class="nav-link">Get Involved</a></li>
+            <li><a href="index.html#resources" class="nav-link">Resources</a></li>
+            <li><a href="gender-violence-article.html" class="nav-link">Blog</a></li>
+            <li><a href="index.html#contact" class="nav-link">Contact</a></li>
+        </ul>
+
+        <div class="nav-cta">
+            <a href="index.html#donate" class="btn btn-primary">
+                <i class="fas fa-heart"></i>
+                Donate Now
+            </a>
+        </div>
+
+        <button class="mobile-menu-btn" id="mobileMenuBtn">
+            <i class="fas fa-bars"></i>
+        </button>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div class="mobile-menu" id="mobileMenu">
+        <div class="mobile-menu-content">
+            <a href="index.html#home" class="mobile-link">Home</a>
+            <a href="index.html#about" class="mobile-link">About</a>
+            <a href="index.html#work" class="mobile-link">Our Work</a>
+            <a href="index.html#impact" class="mobile-link">Impact</a>
+            <a href="index.html#involved" class="mobile-link">Get Involved</a>
+            <a href="index.html#resources" class="mobile-link">Resources</a>
+            <a href="gender-violence-article.html" class="mobile-link">Blog</a>
+            <a href="index.html#contact" class="mobile-link">Contact</a>
+            <a href="index.html#donate" class="btn btn-primary mobile-cta">
+                <i class="fas fa-heart"></i>
+                Donate Now
+            </a>
+        </div>
+    </div>
+</nav>
+    <!-- Blog Header -->
+    <header class="blog-header">
+        <div class="container">
+            <div class="blog-header-content">
+                <div class="blog-badge">
+                    <i class="fas fa-fist-raised"></i>
+                    Gender-Based Violence
+                </div>
+                <h1 class="blog-title">Reclaiming Our Voices</h1>
+                <div class="blog-meta">
+                    <div class="meta-item">
+                        <i class="fas fa-user"></i>
+                        <span>Victor Batali Sillas</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Published: 16 Days of Activism</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="fas fa-tag"></i>
+                        <span>Human Rights, Gender Equality</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Blog Content -->
+    <main class="blog-content">
+        <section class="article-section">
+            <div class="section-badge">
+                <i class="fas fa-info-circle"></i>
+                Introduction
+            </div>
+            <p>This article <strong>RECLAIMING OUR VOICES</strong> is an instrument dedicated to address the current global crisis targeted on women who are forced to constant mistreatment, undervalued, oppression and deprivation of their liberty and freedom as we mark this 16 days of activism under the theme:</p>
+            
+            <div class="highlight-box">
+                <h4>Theme: UNiTE to End Digital Violence Against All Women and Girls</h4>
+            </div>
+        </section>
+
+        <section class="article-section">
+            <h2>KNOWING WHAT PROBLEM IS</h2>
+            <h3>WHAT IS GENDER BASED VIOLENCE?</h3>
+            
+            <p>We gather today, not in celebration, but in solemn recognition of a persistent and pervasive darkness that clings to the fabric of our shared humanity: gender-based violence. It is a scourge that transcends borders, cultures, and socioeconomic strata, leaving a trail of shattered lives and broken communities in its wake. It is a stain on our collective conscience, a stark reminder of the deep-seated inequalities that continue to plague our world.</p>
+            
+            <p>We speak of human rights, of fundamental freedoms, of justice for all. Yet, in every corner of this planet, from bustling metropolises to remote villages, women and girls face the brutal reality of violence simply because of their gender. This violence manifests in countless ways, a spectrum of brutality fueled by the same toxic roots of patriarchy, misogyny, and the insidious belief that women are somehow less than men.</p>
+            
+            <div class="quote">
+                <p>Let us not mince words. Gender-based violence is not merely a "women's issue." It is a human rights issue. It is a societal issue. It is a global crisis that demands our collective attention and unwavering action.</p>
+            </div>
+            
+            <p>When women are not safe, when their voices are silenced, when their potential is stifled, our families suffer, our communities suffer, our economies suffer, and our very humanity suffers. We cannot claim to be a just and equitable world when half of our population lives in fear, when their bodies are not their own, and when their dreams are crushed by the weight of violence.</p>
+            
+            <p>This violence takes many forms, each leaving its own indelible scar. There is the sting of a slap, the slow erosion of self-worth through emotional abuse, the violation of sexual assault, the insidious control of economic abuse, the denial of education and opportunity, the trauma of child marriage, the mutilation of female bodies in the name of tradition, the horrors of human trafficking, and the ultimate act of violence: femicide -- the killing of a woman simply for being a woman.</p>
+        </section>
+
+        <section class="article-section">
+            <h2>REMOVING GENDER BASED VIOLENCE FROM THE ROOTS</h2>
+            <h3>WHAT ARE THE POSSIBLE CAUSES AND RESOLUTIONS TO GENDER BASED VIOLENCE?</h3>
+            
+            <p>Some will argue that these are "cultural issues," deeply ingrained traditions that cannot be questioned. But I say, traditions that dehumanize and destroy are not traditions, they are acts of oppression. Cultures that justify violence against women are not cultures, they are instruments of control. We cannot hide behind the veil of cultural relativism to excuse the inexcusable. Human rights are universal. They transcend borders, they transcend beliefs, they transcend any justification for violence.</p>
+            
+            <p>We must challenge these harmful traditions, not with disrespect, but with dialogue, education, and a firm commitment to the principles of equality and justice. Others will whisper that what happens in the home is a private matter, not our concern. But I say, violence against women is never private. It is a crime. It is an assault on the fundamental dignity and safety of half of humanity. We cannot close our eyes and pretend it doesn't exist. Silence is not neutrality; it is complicity.</p>
+            
+            <div class="highlight-box">
+                <h4>Breaking the Silence</h4>
+                <p>We must break the silence that shrouds these acts of violence, bring them into the light, and hold perpetrators accountable for their actions. This is not a battle that can be fought by women alone.</p>
+            </div>
+            
+            <p>Men, we need you. We need you to be allies in this struggle for equality. We need you to challenge your own biases, to dismantle the toxic masculinity that perpetuates these acts of violence. We need you to speak out against the misogyny you witness in your daily lives, to educate your sons about respect, consent, and healthy relationships. We need you to be role models of non-violence, to show that strength is not about domination, but about compassion and empathy.</p>
+            
+            <p>We must also address the root causes of gender-based violence. This means tackling the deep-seated inequalities that limit women's access to education, economic opportunities, and political power. It means challenging the patriarchal norms that perpetuate the idea that women are subordinate to men. It means investing in programs that empower women and girls, that provide them with the resources and support they need to thrive.</p>
+            
+            <p>We must support survivors, offering them safe spaces, access to justice, medical care, psychological counseling, and the economic resources they need to rebuild their lives. We must listen to their stories, amplify their voices, and ensure that they are not re-victimized by a system that often fails to protect them.</p>
+        </section>
+
+        <section class="article-section">
+            <h2>RECLAIMING THE VOICE OF THE VOICELESS</h2>
+            <h3>HOW DO WE FIGHT BACK GENDER BASED VIOLENCE?</h3>
+            
+            <p>The time for empty rhetoric is over. The time for inaction is past. The time for excuses is gone. The time for change is now. We must move beyond words and translate our commitments into concrete action. We must invest in prevention programs, strengthen law enforcement, and ensure that perpetrators are brought to justice. We must educate our communities, challenge harmful norms, and create a culture of zero tolerance for violence against women and girls.</p>
+            
+            <div class="quote">
+                <p>This is not an easy task. It will require sustained effort, unwavering commitment, and a global partnership. But I believe that we can create a world where every woman and girl is safe, valued, and empowered.</p>
+            </div>
+            
+            <p>A world where their bodies are their own, where their voices are heard, and where their dreams can flourish. Let us raise together, men and women, hand in hand, and declare with one voice: Enough is enough! We will not tolerate gender-based violence any longer. We will not rest until we achieve a world free from violence, a world where equality is not just a dream, but a reality for all.</p>
+        </section>
+
+        <!-- Author Section -->
+        <div class="author-section">
+            <img src="upload/img (91).jpeg" alt="Victor Batali Sillas" class="author-image">
+            <div class="author-info">
+                <h4>Victor Batali Sillas</h4>
+                <p><strong>Lawyer and Environmental Rights Defender</strong></p>
+                <p><strong>Executive Director</strong></p>
+                <p><strong>JUSTICE FOR REFUGEES NETWORK ORGANIZATION (J-RENO)</strong></p>
+                <p>Email: <a href="mailto:victorsillas06@yahoo.com">victorsillas06@yahoo.com</a></p>
+                <p>Tel: +256 (0) 775 703 865 / +211 (0) 920 518 189</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Call to Action -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-content">
+                <h2>Join the Fight Against Gender-Based Violence</h2>
+                <p>Your support can help us provide legal aid, counseling, and empowerment programs for survivors of gender-based violence.</p>
+                <div class="cta-actions">
+                    <a href="index.html#donate" class="btn btn-white">
+                        <i class="fas fa-heart"></i>
+                        Donate Now
+                    </a>
+                    <a href="index.html#contact" class="btn btn-transparent">
+                        <i class="fas fa-hands-helping"></i>
+                        Volunteer
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <div class="footer-logo">
+                        <div class="logo-icon">
+                            <i class="fas fa-hands-helping"></i>
+                        </div>
+                        <span>J-RENO</span>
+                    </div>
+                    <p>Justice for Refugees Network Organization is committed to promoting justice, peace, and inclusion for refugees, host communities, and asylum seekers across Uganda.</p>
+                    <div class="social-links">
+                        <a href="justice-for-refugee-networks-organization-adjumani.html" class="social-link">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="justice-for-refugee-networks-organization-arua-adjumani.html" class="social-link">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="justice-for-refugee-networks-organization-arua.html" class="social-link">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                        <a href="#" class="social-link">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="social-link">
+                            <i class="fab fa-whatsapp"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <ul class="footer-links">
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="index.html#about">About Us</a></li>
+                        <li><a href="index.html#work">Our Programs</a></li>
+                        <li><a href="index.html#impact">Impact Stories</a></li>
+                        <li><a href="index.html#resources">Resources</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Contact Info</h3>
+                    <ul class="footer-links">
+                        <li><i class="fas fa-map-marker-alt"></i> P.O Box 530175, Adjumani</li>
+                        <li><i class="fas fa-phone"></i> +256 758 301 833</li>
+                        <li><i class="fas fa-envelope"></i> justicenetworkug@gmail.com</li>
+                        <li><i class="fas fa-globe"></i> www.j-reno.org</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 J-RENO. All rights reserved. | Developed by <a href="https://elitehighschjuba.org/" target="_blank">Juba Digital Ink</a></p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <button class="back-to-top" id="backToTop">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+
+    <!-- JavaScript -->
+    <script>
+        // DOM Content Loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize all functionality
+            initNavigation();
+            initScrollEffects();
+            initBackToTop();
+        });
+
+        // Navigation functionality
+        function initNavigation() {
+            const navbar = document.getElementById('navbar');
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const mobileMenu = document.getElementById('mobileMenu');
+            const navLinks = document.querySelectorAll('.nav-link, .mobile-link');
+            
+            // Toggle mobile menu
+            mobileMenuBtn.addEventListener('click', function() {
+                mobileMenu.classList.toggle('active');
+                document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+                this.querySelector('i').classList.toggle('fa-bars');
+                this.querySelector('i').classList.toggle('fa-times');
+            });
+            
+            // Close mobile menu when clicking a link
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    mobileMenu.classList.remove('active');
+                    document.body.style.overflow = '';
+                    mobileMenuBtn.querySelector('i').classList.add('fa-bars');
+                    mobileMenuBtn.querySelector('i').classList.remove('fa-times');
+                });
+            });
+            
+            // Navbar scroll effect
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 100) {
+                    navbar.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)';
+                    navbar.style.background = 'rgba(255, 255, 255, 0.98)';
+                } else {
+                    navbar.style.boxShadow = '0 1px 2px 0 rgba(0, 0, 0, 0.05)';
+                    navbar.style.background = 'rgba(255, 255, 255, 0.95)';
+                }
+            });
+        }
+
+        // Scroll effects
+        function initScrollEffects() {
+            const sections = document.querySelectorAll('.article-section');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            // Update active nav link based on scroll position
+            window.addEventListener('scroll', function() {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    const sectionHeight = section.clientHeight;
+                    
+                    if (window.scrollY >= sectionTop - 200) {
+                        current = section.getAttribute('id');
+                    }
+                });
+                
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+            
+            // Smooth scrolling for anchor links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    const targetId = this.getAttribute('href');
+                    if (targetId === '#') return;
+                    
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        const navbarHeight = document.getElementById('navbar').offsetHeight;
+                        const targetPosition = targetElement.offsetTop - navbarHeight;
+                        
+                        window.scrollTo({
+                            top: targetPosition,
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+        }
+
+        // Back to top button
+        function initBackToTop() {
+            const backToTopBtn = document.getElementById('backToTop');
+            
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 500) {
+                    backToTopBtn.classList.add('visible');
+                } else {
+                    backToTopBtn.classList.remove('visible');
+                }
+            });
+            
+            backToTopBtn.addEventListener('click', function() {
+                window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth'
+                });
+            });
+        }
+    </script>
+</body>
+</html>
