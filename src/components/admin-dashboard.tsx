@@ -1,10 +1,12 @@
 "use client";
 
+import { upload } from "@vercel/blob/client";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   siteContentSchema,
   type SiteContent,
 } from "@/lib/content-schema";
+import { parseAdminUploadResponse } from "@/lib/admin-upload-response";
 import { storySlug } from "@/lib/story-slug";
 
 type AdminMode = "loading" | "login" | "dashboard";
@@ -120,6 +122,33 @@ function StringListEditor<T extends object>({
   );
 }
 
+const uploadExtensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "application/pdf": "pdf",
+};
+
+function createUploadPath(file: File) {
+  const extension = uploadExtensions[file.type];
+  if (!extension) {
+    throw new Error(`${file.name} is not a supported image or PDF file.`);
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    throw new Error(`${file.name} is larger than 15 MB.`);
+  }
+
+  const baseName =
+    file.name
+      .replace(/\.[^.]+$/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60) || "jreno-file";
+  return `${baseName}-${crypto.randomUUID().slice(0, 8)}.${extension}`;
+}
+
 export function AdminDashboard() {
   const [mode, setMode] = useState<AdminMode>("loading");
   const [content, setContent] = useState<SiteContent | null>(null);
@@ -148,25 +177,41 @@ export function AdminDashboard() {
     setUploadBusy(true);
     setUploadMessage("");
     try {
-      const form = new FormData();
-      selectedFiles.forEach((file) => form.append("files", file));
-      const response = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: form,
-      });
-      const result = (await response.json()) as {
-        uploaded?: Array<{ url: string; name: string; type: string }>;
-        error?: string;
-      };
-      if (!response.ok || !result.uploaded) {
-        throw new Error(result.error ?? "Unable to upload files.");
+      const uploadEntries = selectedFiles.map((file) => ({
+        file,
+        path: createUploadPath(file),
+      }));
+      const uploaded: Array<{ url: string; name: string; type: string }> = [];
+      for (const { file, path: uploadPath } of uploadEntries) {
+        if (process.env.NODE_ENV === "production") {
+          const blob = await upload(uploadPath, file, {
+            access: "public",
+            handleUploadUrl: "/api/admin/upload",
+          });
+          uploaded.push({
+            url: blob.url,
+            name: file.name,
+            type: file.type,
+          });
+        } else {
+          const form = new FormData();
+          form.append("files", file);
+          const response = await fetch("/api/admin/upload", {
+            method: "POST",
+            body: form,
+          });
+          const result = await parseAdminUploadResponse(response);
+          if (!response.ok || !result.uploaded) {
+            throw new Error(result.error ?? "Unable to upload files.");
+          }
+          uploaded.push(...result.uploaded);
+        }
       }
 
       if (onUploaded) {
-        result.uploaded
-          .forEach((item) => onUploaded(item.url, item.type));
+        uploaded.forEach((item) => onUploaded(item.url, item.type));
       } else if (content) {
-        const additions = result.uploaded
+        const additions = uploaded
           .filter((item) => item.type.startsWith("image/"))
           .map((item) => ({
             image: item.url,
@@ -179,7 +224,7 @@ export function AdminDashboard() {
         }
       }
       setUploadMessage(
-        `${result.uploaded.length} file${result.uploaded.length === 1 ? "" : "s"} uploaded.`,
+        `${uploaded.length} file${uploaded.length === 1 ? "" : "s"} uploaded.`,
       );
     } catch (error) {
       setUploadMessage(getErrorMessage(error));
