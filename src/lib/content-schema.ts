@@ -14,6 +14,7 @@ const url = z
       message: "Use a local path or an HTTPS URL.",
     },
   );
+const optionalUrl = z.union([z.literal(""), url]).default("");
 
 const homepageDefaults = {
   showStats: true,
@@ -33,7 +34,30 @@ const homepageDefaults = {
   contactEyebrow: "Stand with communities",
   contactTitle: "There is a place for you in this work.",
   contactActionLabel: "Start a conversation",
+  customSections: [],
 };
+
+const customHomepageSectionSchema = z
+  .object({
+    id: text(80),
+    eyebrow: z.string().trim().max(80).default(""),
+    title: text(180),
+    description: text(1600),
+    layout: z.enum(["editorial", "feature", "spotlight"]).default("editorial"),
+    image: optionalUrl,
+    actionLabel: z.string().trim().max(50).default(""),
+    actionHref: optionalUrl,
+    enabled: z.boolean().default(true),
+  })
+  .strict()
+  .refine(
+    (section) =>
+      Boolean(section.actionLabel) === Boolean(section.actionHref),
+    {
+      message: "Add both a call-to-action label and destination, or neither.",
+      path: ["actionHref"],
+    },
+  );
 
 export const siteContentSchema = z
   .object({
@@ -70,6 +94,10 @@ export const siteContentSchema = z
         contactEyebrow: text(80).default(homepageDefaults.contactEyebrow),
         contactTitle: text(180).default(homepageDefaults.contactTitle),
         contactActionLabel: text(50).default(homepageDefaults.contactActionLabel),
+        customSections: z
+          .array(customHomepageSectionSchema)
+          .max(12)
+          .default(homepageDefaults.customSections),
       })
       .default(homepageDefaults),
     about: z.object({

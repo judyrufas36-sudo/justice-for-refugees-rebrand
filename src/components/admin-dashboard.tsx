@@ -32,6 +32,9 @@ type FieldSpec<T extends object> = {
   label: string;
   multiline?: boolean;
 };
+type HomepageCustomSection =
+  SiteContent["homepage"]["customSections"][number];
+type CustomSectionDraft = Omit<HomepageCustomSection, "id" | "enabled">;
 
 const homeSectionOptions: {
   key: HomeSectionVisibilityKey;
@@ -165,6 +168,17 @@ export function AdminDashboard() {
     url: "",
   });
   const [resourceFormMessage, setResourceFormMessage] = useState("");
+  const [customSectionDraft, setCustomSectionDraft] =
+    useState<CustomSectionDraft>({
+      eyebrow: "",
+      title: "",
+      description: "",
+      layout: "editorial",
+      image: "",
+      actionLabel: "",
+      actionHref: "",
+    });
+  const [customSectionMessage, setCustomSectionMessage] = useState("");
   const [galleryPage, setGalleryPage] = useState(1);
   const [mediaPage, setMediaPage] = useState(1);
   const [tableQuery, setTableQuery] = useState("");
@@ -412,6 +426,75 @@ export function AdminDashboard() {
           }
         : current,
     );
+  }
+
+  function updateCustomHomepageSection(
+    index: number,
+    updates: Partial<HomepageCustomSection>,
+  ) {
+    if (!content) {
+      return;
+    }
+
+    updateHomepage(
+      "customSections",
+      content.homepage.customSections.map((section, sectionIndex) =>
+        sectionIndex === index ? { ...section, ...updates } : section,
+      ),
+    );
+  }
+
+  function updateCustomSectionDraft(
+    field: keyof CustomSectionDraft,
+    value: string,
+  ) {
+    setCustomSectionDraft((current) => ({ ...current, [field]: value }));
+    setCustomSectionMessage("");
+  }
+
+  function addCustomHomepageSection(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!content || content.homepage.customSections.length >= 12) {
+      return;
+    }
+
+    const section: HomepageCustomSection = {
+      ...customSectionDraft,
+      eyebrow: customSectionDraft.eyebrow.trim(),
+      title: customSectionDraft.title.trim(),
+      description: customSectionDraft.description.trim(),
+      image: customSectionDraft.image.trim(),
+      actionLabel: customSectionDraft.actionLabel.trim(),
+      actionHref: customSectionDraft.actionHref.trim(),
+      id: crypto.randomUUID(),
+      enabled: true,
+    };
+
+    if (!section.title || !section.description) {
+      setCustomSectionMessage("Enter a title and description for the section.");
+      return;
+    }
+    if (Boolean(section.actionLabel) !== Boolean(section.actionHref)) {
+      setCustomSectionMessage(
+        "Fill in both the call-to-action label and destination, or leave both blank.",
+      );
+      return;
+    }
+
+    updateHomepage("customSections", [
+      ...content.homepage.customSections,
+      section,
+    ]);
+    setCustomSectionDraft({
+      eyebrow: "",
+      title: "",
+      description: "",
+      layout: "editorial",
+      image: "",
+      actionLabel: "",
+      actionHref: "",
+    });
+    setCustomSectionMessage("Section added. Save changes to publish it.");
   }
 
   function updateArticle(key: keyof SiteContent["article"], value: string) {
@@ -821,6 +904,349 @@ export function AdminDashboard() {
                     <input value={content.homepage.contactActionLabel} onChange={(event) => updateHomepage("contactActionLabel", event.target.value)} />
                   </label>
                 </div>
+              </section>
+              <section className="admin-content-section" aria-labelledby="custom-home-sections-title">
+                <div className="admin-home-sections-heading">
+                  <div>
+                    <p className="eyebrow">Flexible homepage content</p>
+                    <h2 id="custom-home-sections-title">Custom homepage sections</h2>
+                    <p className="admin-help">
+                      Add sections between Resources and Contact. Choose an editorial,
+                      image feature, or spotlight layout to keep the page on-brand.
+                    </p>
+                  </div>
+                  <span>{content.homepage.customSections.length}/12 sections</span>
+                </div>
+
+                <form
+                  className="admin-custom-section-create"
+                  onSubmit={addCustomHomepageSection}
+                >
+                  <h3>Create a section</h3>
+                  <div className="admin-field-grid">
+                    <label className="admin-field">
+                      Small label
+                      <input
+                        maxLength={80}
+                        value={customSectionDraft.eyebrow}
+                        onChange={(event) =>
+                          updateCustomSectionDraft("eyebrow", event.target.value)
+                        }
+                        placeholder="Optional eyebrow"
+                      />
+                    </label>
+                    <label className="admin-field">
+                      Section style
+                      <select
+                        value={customSectionDraft.layout}
+                        onChange={(event) => {
+                          const layout = event.target.value;
+                          if (
+                            layout === "editorial" ||
+                            layout === "feature" ||
+                            layout === "spotlight"
+                          ) {
+                            updateCustomSectionDraft("layout", layout);
+                          }
+                        }}
+                      >
+                        <option value="editorial">Editorial</option>
+                        <option value="feature">Image feature</option>
+                        <option value="spotlight">Spotlight</option>
+                      </select>
+                    </label>
+                    <label className="admin-field admin-field-full">
+                      Section title
+                      <input
+                        required
+                        maxLength={180}
+                        value={customSectionDraft.title}
+                        onChange={(event) =>
+                          updateCustomSectionDraft("title", event.target.value)
+                        }
+                        placeholder="A clear, engaging heading"
+                      />
+                    </label>
+                    <label className="admin-field admin-field-full">
+                      Section text
+                      <textarea
+                        required
+                        maxLength={1600}
+                        rows={6}
+                        value={customSectionDraft.description}
+                        onChange={(event) =>
+                          updateCustomSectionDraft("description", event.target.value)
+                        }
+                        placeholder="Write the content for this section."
+                      />
+                    </label>
+                    <label className="admin-field admin-field-full">
+                      Image path or HTTPS URL
+                      <input
+                        value={customSectionDraft.image}
+                        onChange={(event) =>
+                          updateCustomSectionDraft("image", event.target.value)
+                        }
+                        placeholder="Optional image"
+                      />
+                    </label>
+                    <label className="admin-field">
+                      Button label
+                      <input
+                        maxLength={50}
+                        value={customSectionDraft.actionLabel}
+                        onChange={(event) =>
+                          updateCustomSectionDraft("actionLabel", event.target.value)
+                        }
+                        placeholder="Optional"
+                      />
+                    </label>
+                    <label className="admin-field">
+                      Button destination
+                      <input
+                        value={customSectionDraft.actionHref}
+                        onChange={(event) =>
+                          updateCustomSectionDraft("actionHref", event.target.value)
+                        }
+                        placeholder="/programs or https://..."
+                      />
+                    </label>
+                  </div>
+                  {customSectionDraft.image && (
+                    <img
+                      className="admin-home-section-preview"
+                      src={customSectionDraft.image}
+                      alt="Preview for the new homepage section"
+                    />
+                  )}
+                  <label className={`admin-upload-zone admin-home-section-upload${uploadBusy ? " is-uploading" : ""}`}>
+                    <input
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      disabled={uploadBusy || content.homepage.customSections.length >= 12}
+                      type="file"
+                      onChange={(event) => {
+                        const files = event.currentTarget.files;
+                        if (files?.length) {
+                          void uploadFiles(files, (url, type) => {
+                            if (type.startsWith("image/")) {
+                              updateCustomSectionDraft("image", url);
+                            } else {
+                              setCustomSectionMessage("Choose an image file for this section.");
+                            }
+                          });
+                        }
+                        event.currentTarget.value = "";
+                      }}
+                    />
+                    <span className="admin-upload-icon" aria-hidden="true">＋</span>
+                    <strong>{uploadBusy ? "Uploading image…" : "Upload a section image"}</strong>
+                    <span>Optional · JPG, PNG, WebP, or GIF</span>
+                  </label>
+                  {uploadMessage && (
+                    <p className="admin-upload-message" role="status">{uploadMessage}</p>
+                  )}
+                  {customSectionMessage && (
+                    <p className="admin-upload-message" role="status">
+                      {customSectionMessage}
+                    </p>
+                  )}
+                  <button
+                    className="button button-dark"
+                    type="submit"
+                    disabled={uploadBusy || content.homepage.customSections.length >= 12}
+                  >
+                    Add section
+                  </button>
+                </form>
+
+                {content.homepage.customSections.map((section, index) => (
+                  <article className="admin-home-section-card" key={section.id}>
+                    <div className="admin-home-section-card-heading">
+                      <div>
+                        <p className="eyebrow">Custom section {index + 1}</p>
+                        <h3>{section.title}</h3>
+                      </div>
+                      <div className="admin-home-section-controls">
+                        <label className="admin-toggle">
+                          <input
+                            type="checkbox"
+                            checked={section.enabled}
+                            aria-label={`Show ${section.title} on the homepage`}
+                            onChange={(event) =>
+                              updateCustomHomepageSection(index, {
+                                enabled: event.target.checked,
+                              })
+                            }
+                          />
+                          <span>Visible</span>
+                        </label>
+                        <button
+                          className="button-outline"
+                          type="button"
+                          disabled={index === 0}
+                          onClick={() =>
+                            updateHomepage(
+                              "customSections",
+                              moveItem(content.homepage.customSections, index, -1),
+                            )
+                          }
+                        >
+                          Move up
+                        </button>
+                        <button
+                          className="button-outline"
+                          type="button"
+                          disabled={index === content.homepage.customSections.length - 1}
+                          onClick={() =>
+                            updateHomepage(
+                              "customSections",
+                              moveItem(content.homepage.customSections, index, 1),
+                            )
+                          }
+                        >
+                          Move down
+                        </button>
+                        <button
+                          className="button-danger"
+                          type="button"
+                          onClick={() =>
+                            updateHomepage(
+                              "customSections",
+                              content.homepage.customSections.filter(
+                                (_, sectionIndex) => sectionIndex !== index,
+                              ),
+                            )
+                          }
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                    <div className="admin-field-grid">
+                      <label className="admin-field">
+                        Small label
+                        <input
+                          maxLength={80}
+                          value={section.eyebrow}
+                          onChange={(event) =>
+                            updateCustomHomepageSection(index, {
+                              eyebrow: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="admin-field">
+                        Section style
+                        <select
+                          value={section.layout}
+                          onChange={(event) => {
+                            const layout = event.target.value;
+                            if (
+                              layout === "editorial" ||
+                              layout === "feature" ||
+                              layout === "spotlight"
+                            ) {
+                              updateCustomHomepageSection(index, { layout });
+                            }
+                          }}
+                        >
+                          <option value="editorial">Editorial</option>
+                          <option value="feature">Image feature</option>
+                          <option value="spotlight">Spotlight</option>
+                        </select>
+                      </label>
+                      <label className="admin-field admin-field-full">
+                        Section title
+                        <input
+                          required
+                          maxLength={180}
+                          value={section.title}
+                          onChange={(event) =>
+                            updateCustomHomepageSection(index, {
+                              title: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="admin-field admin-field-full">
+                        Section text
+                        <textarea
+                          required
+                          maxLength={1600}
+                          rows={6}
+                          value={section.description}
+                          onChange={(event) =>
+                            updateCustomHomepageSection(index, {
+                              description: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="admin-field admin-field-full">
+                        Image path or HTTPS URL
+                        <input
+                          value={section.image}
+                          onChange={(event) =>
+                            updateCustomHomepageSection(index, {
+                              image: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="admin-field">
+                        Button label
+                        <input
+                          maxLength={50}
+                          value={section.actionLabel}
+                          onChange={(event) =>
+                            updateCustomHomepageSection(index, {
+                              actionLabel: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="admin-field">
+                        Button destination
+                        <input
+                          value={section.actionHref}
+                          onChange={(event) =>
+                            updateCustomHomepageSection(index, {
+                              actionHref: event.target.value,
+                            })
+                          }
+                        />
+                      </label>
+                    </div>
+                    {section.image && (
+                      <img
+                        className="admin-home-section-preview"
+                        src={section.image}
+                        alt={`Preview for ${section.title}`}
+                      />
+                    )}
+                    <label className={`admin-upload-zone admin-home-section-upload${uploadBusy ? " is-uploading" : ""}`}>
+                      <input
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        disabled={uploadBusy}
+                        type="file"
+                        onChange={(event) => {
+                          const files = event.currentTarget.files;
+                          if (files?.length) {
+                            void uploadFiles(files, (url, type) => {
+                              if (type.startsWith("image/")) {
+                                updateCustomHomepageSection(index, { image: url });
+                              }
+                            });
+                          }
+                          event.currentTarget.value = "";
+                        }}
+                      />
+                      <span className="admin-upload-icon" aria-hidden="true">＋</span>
+                      <strong>{uploadBusy ? "Uploading image…" : "Replace section image"}</strong>
+                      <span>JPG, PNG, WebP, or GIF</span>
+                    </label>
+                  </article>
+                ))}
               </section>
               <section className="admin-content-section" aria-labelledby="contact-details-title">
                 <div>

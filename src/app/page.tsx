@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HeroSlider } from "@/components/hero-slider";
 import { JoinUsForm } from "@/components/join-us-form";
+import { CustomHomepageSection } from "@/components/custom-homepage-section";
 import { SiteShell } from "@/components/site-shell";
 import { StoryCarousel } from "@/components/story-carousel";
 import { getSiteContent } from "@/lib/database";
@@ -138,6 +139,12 @@ export default async function HomePage() {
             </div>
           </section>
         )}
+
+        {content.homepage.customSections
+          .filter((section) => section.enabled)
+          .map((section) => (
+            <CustomHomepageSection key={section.id} section={section} />
+          ))}
 
         {content.homepage.showContact && (
           <section className="section join-section" id="contact">

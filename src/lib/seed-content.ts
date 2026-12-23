@@ -33,6 +33,7 @@ export const seedContent: SiteContent = {
     contactEyebrow: "Stand with communities",
     contactTitle: "There is a place for you in this work.",
     contactActionLabel: "Start a conversation",
+    customSections: [],
   },
   about: {
     title: "Empowering refugees. Building communities.",

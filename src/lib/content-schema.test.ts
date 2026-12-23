@@ -40,4 +40,58 @@ describe("siteContentSchema", () => {
       "Justice in action, shaped by community.",
     );
   });
+
+  it("adds custom-section defaults when reading existing homepage content", () => {
+    const { customSections: _customSections, ...savedHomepage } =
+      seedContent.homepage;
+    const parsed = siteContentSchema.parse({
+      ...seedContent,
+      homepage: savedHomepage,
+    });
+
+    expect(parsed.homepage.customSections).toEqual([]);
+  });
+
+  it("rejects unsafe custom homepage section links", () => {
+    const customSection = {
+      id: "section-1",
+      title: "Community voices",
+      description: "Meet the people shaping our work.",
+      actionHref: "javascript:alert(1)",
+    };
+
+    expect(
+      siteContentSchema.safeParse({
+        ...seedContent,
+        homepage: {
+          ...seedContent.homepage,
+          customSections: [customSection],
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("applies safe defaults to a new custom section", () => {
+    const parsed = siteContentSchema.parse({
+      ...seedContent,
+      homepage: {
+        ...seedContent.homepage,
+        customSections: [
+          {
+            id: "section-1",
+            title: "Community voices",
+            description: "Meet the people shaping our work.",
+          },
+        ],
+      },
+    });
+
+    expect(parsed.homepage.customSections[0]).toMatchObject({
+      layout: "editorial",
+      image: "",
+      actionLabel: "",
+      actionHref: "",
+      enabled: true,
+    });
+  });
 });
