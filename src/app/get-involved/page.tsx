@@ -45,7 +45,7 @@ export default async function GetInvolvedPage() {
                   Request donation information <span aria-hidden="true">↗</span>
                 </a>
               </article>
-              <article className="help-option">
+              <article className="help-option" id="speak-out">
                 <p className="eyebrow">Speak out</p>
                 <h3>Use your voice.</h3>
                 <p>
@@ -57,6 +57,36 @@ export default async function GetInvolvedPage() {
                   href={`mailto:${content.contact.email}?subject=${encodeURIComponent("Advocacy with J-RENO")}`}
                 >
                   Start an advocacy conversation <span aria-hidden="true">→</span>
+                </a>
+              </article>
+              <article className="help-option" id="committee">
+                <p className="eyebrow">Join a committee</p>
+                <h3>Stay involved throughout the year.</h3>
+                <p>
+                  Work alongside J-RENO on legal aid, community outreach,
+                  wellbeing, advocacy, or fundraising committees that match your
+                  experience and interests.
+                </p>
+                <a
+                  className="text-link"
+                  href={`mailto:${content.contact.email}?subject=${encodeURIComponent("Join a J-RENO committee")}`}
+                >
+                  Ask about committees <span aria-hidden="true">→</span>
+                </a>
+              </article>
+              <article className="help-option" id="events">
+                <p className="eyebrow">Attend an event</p>
+                <h3>Meet the J-RENO community.</h3>
+                <p>
+                  Learn about upcoming gatherings, community meetings,
+                  fundraising activities, and events supporting refugees and
+                  host communities.
+                </p>
+                <a
+                  className="text-link"
+                  href={`mailto:${content.contact.email}?subject=${encodeURIComponent("Upcoming J-RENO events")}`}
+                >
+                  Request event updates <span aria-hidden="true">→</span>
                 </a>
               </article>
               <article className="help-option">

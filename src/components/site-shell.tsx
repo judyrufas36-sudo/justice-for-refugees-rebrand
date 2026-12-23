@@ -46,6 +46,9 @@ const navigationGroups = [
     description: "Find practical ways to volunteer, partner, donate, or take action.",
     links: [
       { href: "/get-involved", label: "Ways to help" },
+      { href: "/get-involved#speak-out", label: "Speak out" },
+      { href: "/get-involved#committee", label: "Join a committee" },
+      { href: "/get-involved#events", label: "Attend an event" },
       { href: "/get-involved#join-us", label: "Join us" },
       { href: "/get-involved#donate", label: "Donation information" },
       { href: "/#contact", label: "Contact J-RENO" },
