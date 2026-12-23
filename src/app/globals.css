@@ -3066,6 +3066,46 @@ a.program-card:hover .program-card-link {
   margin: 0;
 }
 
+.admin-resource-create {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+
+.admin-resource-create-heading,
+.admin-resource-create-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.admin-resource-create-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.2rem;
+}
+
+.admin-resource-create-heading .eyebrow {
+  margin: 0 0 5px;
+}
+
+.admin-resource-create-heading > span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.admin-resource-upload {
+  min-height: 120px;
+}
+
+.admin-resource-create-footer .admin-upload-message {
+  flex: 1;
+}
+
 .admin-table-tools {
   align-items: center;
   padding: 10px 0;
@@ -3841,6 +3881,16 @@ a.program-card:hover .program-card-link {
 @media (max-width: 680px) {
   .admin-panel .admin-form {
     grid-template-columns: 1fr;
+  }
+
+  .admin-resource-create-heading,
+  .admin-resource-create-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-resource-create-footer .button {
+    width: 100%;
   }
 
   .admin-field-grid,

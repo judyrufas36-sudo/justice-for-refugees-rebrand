@@ -159,6 +159,12 @@ export function AdminDashboard() {
   const [busy, setBusy] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
+  const [resourceDraft, setResourceDraft] = useState({
+    title: "",
+    description: "",
+    url: "",
+  });
+  const [resourceFormMessage, setResourceFormMessage] = useState("");
   const [galleryPage, setGalleryPage] = useState(1);
   const [mediaPage, setMediaPage] = useState(1);
   const [tableQuery, setTableQuery] = useState("");
@@ -167,7 +173,7 @@ export function AdminDashboard() {
 
   async function uploadFiles(
     files: FileList | File[],
-    onUploaded?: (url: string, type: string) => void,
+    onUploaded?: (url: string, type: string, name: string) => void,
   ) {
     const selectedFiles = Array.from(files);
     if (!selectedFiles.length) {
@@ -209,7 +215,9 @@ export function AdminDashboard() {
       }
 
       if (onUploaded) {
-        uploaded.forEach((item) => onUploaded(item.url, item.type));
+        uploaded.forEach((item) =>
+          onUploaded(item.url, item.type, item.name),
+        );
       } else if (content) {
         const additions = uploaded
           .filter((item) => item.type.startsWith("image/"))
@@ -231,6 +239,35 @@ export function AdminDashboard() {
     } finally {
       setUploadBusy(false);
     }
+  }
+
+  function addResource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!content || content.resources.length >= 30) {
+      return;
+    }
+
+    const resource = {
+      title: resourceDraft.title.trim(),
+      description: resourceDraft.description.trim(),
+      url: resourceDraft.url.trim(),
+    };
+    if (!resource.title || !resource.description || !resource.url) {
+      setResourceFormMessage("Enter a title, description, and file path.");
+      return;
+    }
+
+    updateContent("resources", [...content.resources, resource]);
+    setResourceDraft({ title: "", description: "", url: "" });
+    setResourceFormMessage("Resource added. Save changes to publish it.");
+  }
+
+  function updateResourceDraft(
+    field: keyof typeof resourceDraft,
+    value: string,
+  ) {
+    setResourceDraft((current) => ({ ...current, [field]: value }));
+    setResourceFormMessage("");
   }
 
   function moveItem<T>(items: T[], index: number, direction: -1 | 1) {
@@ -785,6 +822,63 @@ export function AdminDashboard() {
                   </label>
                 </div>
               </section>
+              <section className="admin-content-section" aria-labelledby="contact-details-title">
+                <div>
+                  <p className="eyebrow">Organization details</p>
+                  <h2 id="contact-details-title">Contact information</h2>
+                </div>
+                <div className="admin-field-grid">
+                  <label className="admin-field admin-field-full">
+                    Mailing address
+                    <input
+                      value={content.contact.address}
+                      onChange={(event) =>
+                        updateContent("contact", {
+                          ...content.contact,
+                          address: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="admin-field">
+                    Phone
+                    <input
+                      value={content.contact.phone}
+                      onChange={(event) =>
+                        updateContent("contact", {
+                          ...content.contact,
+                          phone: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="admin-field">
+                    Public email
+                    <input
+                      type="email"
+                      value={content.contact.email}
+                      onChange={(event) =>
+                        updateContent("contact", {
+                          ...content.contact,
+                          email: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="admin-field">
+                    Website label
+                    <input
+                      value={content.contact.website}
+                      onChange={(event) =>
+                        updateContent("contact", {
+                          ...content.contact,
+                          website: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              </section>
             </div>
           )}
 
@@ -1175,46 +1269,103 @@ export function AdminDashboard() {
               <div className="admin-table-heading">
                 <div>
                   <p className="eyebrow">Resources</p>
-                  <h2>Manage resources</h2>
+                  <h2>Resource library</h2>
                 </div>
-                <button
-                  className="button button-dark"
-                  type="button"
-                  disabled={content.resources.length >= 30}
-                  onClick={() =>
-                    updateContent("resources", [
-                      ...content.resources,
-                      { title: "New resource", description: "Describe this resource.", url: "/pdf/User_guide.pdf" },
-                    ])
-                  }
-                >
-                  + Add resource
-                </button>
               </div>
-              <label className={`admin-upload-zone${uploadBusy ? " is-uploading" : ""}`}>
-                <input
-                  accept="application/pdf,image/jpeg,image/png,image/webp"
-                  multiple
-                  type="file"
-                  onChange={(event) => {
-                    if (event.target.files) {
-                      void uploadFiles(event.target.files, (url, type) => {
-                        updateContent("resources", [
-                          ...content.resources,
-                          {
-                            title: type === "application/pdf" ? "New PDF resource" : "New image resource",
-                            description: "Uploaded resource.",
+              <form className="admin-resource-create" onSubmit={addResource}>
+                <div className="admin-resource-create-heading">
+                  <div>
+                    <p className="eyebrow">Add new</p>
+                    <h3>Create a resource</h3>
+                  </div>
+                  <span>{content.resources.length}/30 resources</span>
+                </div>
+                <div className="admin-field-grid">
+                  <label className="admin-field admin-field-full">
+                    Resource title
+                    <input
+                      required
+                      maxLength={120}
+                      value={resourceDraft.title}
+                      onChange={(event) =>
+                        updateResourceDraft("title", event.target.value)
+                      }
+                      placeholder="e.g. Refugee rights and services guide"
+                    />
+                  </label>
+                  <label className="admin-field admin-field-full">
+                    Description
+                    <textarea
+                      required
+                      maxLength={400}
+                      rows={5}
+                      value={resourceDraft.description}
+                      onChange={(event) =>
+                        updateResourceDraft("description", event.target.value)
+                      }
+                      placeholder="Explain what this resource contains and who it is for."
+                    />
+                  </label>
+                  <label className="admin-field admin-field-full">
+                    File path or URL
+                    <input
+                      required
+                      value={resourceDraft.url}
+                      onChange={(event) =>
+                        updateResourceDraft("url", event.target.value)
+                      }
+                      placeholder="Upload a file or paste a public URL"
+                    />
+                  </label>
+                </div>
+                <label
+                  className={`admin-upload-zone admin-resource-upload${uploadBusy ? " is-uploading" : ""}`}
+                >
+                  <input
+                    accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
+                    disabled={uploadBusy || content.resources.length >= 30}
+                    type="file"
+                    onChange={(event) => {
+                      const files = event.currentTarget.files;
+                      if (files?.length) {
+                        void uploadFiles(files, (url, _type, name) => {
+                          setResourceDraft((current) => ({
+                            ...current,
+                            title:
+                              current.title ||
+                              name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
                             url,
-                          },
-                        ]);
-                      });
-                    }
-                  }}
-                />
-                <span className="admin-upload-icon" aria-hidden="true">＋</span>
-                <strong>Upload a resource</strong>
-                <span>PDF, JPG, PNG, or WebP</span>
-              </label>
+                          }));
+                          setResourceFormMessage("");
+                        });
+                      }
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                  <span className="admin-upload-icon" aria-hidden="true">＋</span>
+                  <strong>{uploadBusy ? "Uploading file…" : "Upload a file"}</strong>
+                  <span>PDF, JPG, PNG, WebP, or GIF · up to 15 MB</span>
+                </label>
+                {uploadMessage && (
+                  <p className="admin-upload-message" role="status">
+                    {uploadMessage}
+                  </p>
+                )}
+                <div className="admin-resource-create-footer">
+                  {resourceFormMessage && (
+                    <p className="admin-upload-message" role="status">
+                      {resourceFormMessage}
+                    </p>
+                  )}
+                  <button
+                    className="button button-dark"
+                    type="submit"
+                    disabled={uploadBusy || content.resources.length >= 30}
+                  >
+                    Add resource to list
+                  </button>
+                </div>
+              </form>
               <div className="admin-table-tools">
                 <input
                   aria-label="Search resources"
@@ -1264,25 +1415,20 @@ export function AdminDashboard() {
                           </tr>
                         );
                       })}
+                    {content.resources
+                      .filter((item) =>
+                        `${item.title} ${item.description}`
+                          .toLowerCase()
+                          .includes(tableQuery.toLowerCase()),
+                      )
+                      .length === 0 && (
+                      <tr>
+                        <td colSpan={4}>No resources match this search.</td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
-              <label className="admin-field">
-                Mailing address
-                <input value={content.contact.address} onChange={(event) => updateContent("contact", { ...content.contact, address: event.target.value })} />
-              </label>
-              <label className="admin-field">
-                Phone
-                <input value={content.contact.phone} onChange={(event) => updateContent("contact", { ...content.contact, phone: event.target.value })} />
-              </label>
-              <label className="admin-field">
-                Public email
-                <input type="email" value={content.contact.email} onChange={(event) => updateContent("contact", { ...content.contact, email: event.target.value })} />
-              </label>
-              <label className="admin-field">
-                Website label
-                <input value={content.contact.website} onChange={(event) => updateContent("contact", { ...content.contact, website: event.target.value })} />
-              </label>
             </div>
           )}
 
@@ -1437,6 +1583,34 @@ export function AdminDashboard() {
                           ))
                         }
                       />
+                    </label>
+                    <label className={`admin-upload-zone admin-resource-upload${uploadBusy ? " is-uploading" : ""}`}>
+                      <input
+                        accept="application/pdf,image/jpeg,image/png,image/webp,image/gif"
+                        disabled={uploadBusy}
+                        type="file"
+                        onChange={(event) => {
+                          const files = event.currentTarget.files;
+                          if (files?.length) {
+                            void uploadFiles(files, (url) =>
+                              updateContent(
+                                "resources",
+                                content.resources.map((resource, index) =>
+                                  index === editingIndex
+                                    ? { ...resource, url }
+                                    : resource,
+                                ),
+                              ),
+                            );
+                          }
+                          event.currentTarget.value = "";
+                        }}
+                      />
+                      <span className="admin-upload-icon" aria-hidden="true">＋</span>
+                      <strong>
+                        {uploadBusy ? "Uploading file…" : "Upload a replacement file"}
+                      </strong>
+                      <span>PDF, JPG, PNG, WebP, or GIF · up to 15 MB</span>
                     </label>
                   </div>
                 )}
